@@ -1,7 +1,5 @@
 package se.kuseman.payloadbuilder.core.catalog.system;
 
-import static java.util.stream.Collectors.toList;
-
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,6 +33,41 @@ import se.kuseman.payloadbuilder.api.expression.IExpression;
 class OpenJsonFunction extends TableFunctionInfo
 {
     static final QualifiedName JSONPATH = QualifiedName.of("jsonpath");
+    static final QualifiedName UNPIVOT = QualifiedName.of("unpivot");
+    static final QualifiedName UNPIVOTKEY = QualifiedName.of("unpivotkey");
+    static final String DEFAULT_KEY_COLUMN = "Key";
+    static final String VALUE_COLUMN = "Value";
+
+    /** Unpivot styles. Turns each field of the target object (or item of the target array) into a row */
+    enum Unpivot
+    {
+        /** Only the values are returned. Object values are expanded into columns. */
+        VALUES(false),
+        /** Key column followed by the values. Object values are expanded into columns. */
+        ENTRIES(true),
+        /** Key column and a Value column with the value kept as a single cell. */
+        KEYVALUE(true);
+
+        private final boolean includeKey;
+
+        Unpivot(boolean includeKey)
+        {
+            this.includeKey = includeKey;
+        }
+
+        static Unpivot from(String value)
+        {
+            for (Unpivot u : values())
+            {
+                if (u.name()
+                        .equalsIgnoreCase(value))
+                {
+                    return u;
+                }
+            }
+            throw new IllegalArgumentException("Invalid value for option " + UNPIVOT + ": '" + value + "'. Valid values are: 'values', 'entries', 'keyvalue'");
+        }
+    }
 
     public OpenJsonFunction()
     {
@@ -71,13 +104,8 @@ class OpenJsonFunction extends TableFunctionInfo
     @Override
     public TupleIterator execute(IExecutionContext context, String catalogAlias, List<IExpression> arguments, FunctionData data)
     {
-        ValueVector value = arguments.get(0)
+        final ValueVector value = arguments.get(0)
                 .eval(context);
-
-        if (value.isNull(0))
-        {
-            return TupleIterator.EMPTY;
-        }
 
         ValueVector option = context.getOption(JSONPATH, data.getOptions());
         JsonPointer pathPointer = option != null
@@ -88,12 +116,42 @@ class OpenJsonFunction extends TableFunctionInfo
 
         int batchSize = context.getBatchSize(data.getOptions());
 
+        option = context.getOption(UNPIVOT, data.getOptions());
+        Unpivot unpivot = option != null
+                && !option.isNull(0) ? Unpivot.from(option.valueAsString(0))
+                        : null;
+
+        option = context.getOption(UNPIVOTKEY, data.getOptions());
+        String keyColumn = DEFAULT_KEY_COLUMN;
+        if (option != null
+                && !option.isNull(0))
+        {
+            if (unpivot == null
+                    || !unpivot.includeKey)
+            {
+                throw new IllegalArgumentException("Option " + UNPIVOTKEY + " requires option " + UNPIVOT + " to be 'entries' or 'keyvalue'");
+            }
+            keyColumn = option.valueAsString(0);
+        }
+        if (unpivot != null
+                && unpivot.includeKey
+                && VALUE_COLUMN.equalsIgnoreCase(keyColumn))
+        {
+            throw new IllegalArgumentException("Option " + UNPIVOTKEY + " cannot be '" + keyColumn + "' since it collides with the " + VALUE_COLUMN + " column");
+        }
+
+        // Options are validated before this so faulty options are reported regardless of input
+        if (value.isNull(0))
+        {
+            return TupleIterator.EMPTY;
+        }
+
         try
         {
             Pair<Closeable, JsonParser> pair = getParser(value);
             Closeable closable = pair.getKey();
             JsonParser parser = pair.getValue();
-            return iterate(context, closable, parser, batchSize, pathPointer);
+            return iterate(context, closable, parser, batchSize, pathPointer, unpivot, keyColumn);
         }
         catch (IOException e)
         {
@@ -101,13 +159,19 @@ class OpenJsonFunction extends TableFunctionInfo
         }
     }
 
-    private TupleIterator iterate(IExecutionContext context, Closeable closable, JsonParser parser, int batchSize, JsonPointer pathPointer)
+    private TupleIterator iterate(IExecutionContext context, Closeable closable, JsonParser parser, int batchSize, JsonPointer pathPointer, Unpivot unpivot, String keyColumn)
     {
         return new TupleIterator()
         {
             TupleVector next;
             boolean pathFound = pathPointer == null;
             boolean insideArray = false;
+            /** Set when unpivoting and we are inside the target object */
+            boolean insideObject = false;
+            /** Index of the next array item, used as key when unpivoting arrays */
+            int arrayIndex = 0;
+            final boolean includeKey = unpivot != null
+                    && unpivot.includeKey;
             boolean endFound = false;
             volatile boolean abort = false;
 
@@ -249,6 +313,22 @@ class OpenJsonFunction extends TableFunctionInfo
                  * [],
                  * {}
                  *
+                 * Unpivot (option unpivot = 'entries') object input:
+                 * {
+                 *   "1000-01": { "amount": 123 },
+                 *   "1000-02": { "amount": 456 }
+                 * }
+                 *
+                 * Result
+                 * Key       amount
+                 * 1000-01   123
+                 * 1000-02   456
+                 *
+                 * 'values' omits the Key column and 'keyvalue' returns Key and Value columns
+                 * where Value is the whole value. Arrays use the item index as key.
+                 * Fields named as the key column (ignoring case) are hidden in 'entries'.
+                 * Only the first root JSON value is unpivoted, the stream ends after it.
+                 *
                  */
                 //@formatter:on
 
@@ -265,6 +345,7 @@ class OpenJsonFunction extends TableFunctionInfo
 
                 boolean allMaps = true;
                 List<Object> batch = null;
+                List<Object> keys = null;
 
                 do
                 {
@@ -297,6 +378,27 @@ class OpenJsonFunction extends TableFunctionInfo
                         endFound = true;
                         break;
                     }
+                    // Unpivot the target object, move into it and treat each field as a row
+                    else if (unpivot != null
+                            && !insideArray
+                            && !insideObject
+                            && currentToken == JsonToken.START_OBJECT)
+                    {
+                        insideObject = true;
+                        continue;
+                    }
+
+                    Object key = null;
+                    if (insideObject)
+                    {
+                        // Current token is the field name, move to the value
+                        key = parser.currentName();
+                        currentToken = parser.nextToken();
+                    }
+                    else if (insideArray)
+                    {
+                        key = arrayIndex++;
+                    }
 
                     allMaps = allMaps
                             && currentToken == JsonToken.START_OBJECT;
@@ -304,8 +406,14 @@ class OpenJsonFunction extends TableFunctionInfo
                     if (batch == null)
                     {
                         batch = new ArrayList<>(batchSize);
+                        keys = includeKey ? new ArrayList<>(batchSize)
+                                : null;
                     }
                     batch.add(parser.readValueAs(Object.class));
+                    if (includeKey)
+                    {
+                        keys.add(key);
+                    }
 
                     if (batch.size() >= batchSize)
                     {
@@ -320,30 +428,45 @@ class OpenJsonFunction extends TableFunctionInfo
                 }
 
                 final boolean maps;
-                final List<String> columns;
-                if (allMaps)
+                final List<String> columns = new ArrayList<>();
+                if (includeKey)
                 {
-                    columns = batch.stream()
+                    columns.add(keyColumn);
+                }
+                if (allMaps
+                        && unpivot != Unpivot.KEYVALUE)
+                {
+                    batch.stream()
                             .map(m -> (Map<String, Object>) m)
                             .flatMap(m -> m.keySet()
                                     .stream())
                             .distinct()
-                            .collect(toList());
+                            // Key column wins on collisions
+                            .filter(c -> !includeKey
+                                    || !keyColumn.equalsIgnoreCase(c))
+                            .forEach(columns::add);
                     maps = true;
                 }
                 else
                 {
-                    columns = List.of("Value");
+                    columns.add(VALUE_COLUMN);
                     maps = false;
                 }
 
                 final List<Object> theBatch = batch;
+                final List<Object> theKeys = keys;
                 final Schema schema = new Schema(columns.stream()
                         .map(c -> new Column(c, ResolvedType.of(Type.Any)))
                         .toList());
 
                 next = new ObjectTupleVector(schema, batch.size(), (row, col) ->
                 {
+                    if (includeKey
+                            && col == 0)
+                    {
+                        return theKeys.get(row);
+                    }
+
                     Object rowValue = theBatch.get(row);
 
                     if (maps)
