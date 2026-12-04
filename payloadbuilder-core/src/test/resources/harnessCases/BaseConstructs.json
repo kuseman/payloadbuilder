@@ -2255,6 +2255,26 @@
       ]
     },
     {
+      "name": "OpenJson unpivot",
+      "query": [
+        "select * ",
+        "from openjson('{\"1000-01\":{\"col1\":1,\"col2\":\"a\"},\"1000-02\":{\"col1\":2,\"col2\":\"b\"}}') x with (unpivot = 'entries', unpivotkey = 'orderNo') ",
+        "select x.col1 ",
+        "from openjson('{\"orders\":{\"1000-01\":{\"col1\":1},\"1000-02\":{\"col1\":2}}}') x with (jsonpath = '/orders', unpivot = 'values') ",
+        "order by x.col1 desc"
+      ],
+      "expectedResultSets": [
+        [
+          [{"key":"orderNo","value": "1000-01"}, {"key":"col1","value": 1}, {"key":"col2","value": "a"}],
+          [{"key":"orderNo","value": "1000-02"}, {"key":"col1","value": 2}, {"key":"col2","value": "b"}]
+        ],
+        [
+          [{"key":"col1","value": 2}],
+          [{"key":"col1","value": 1}]
+        ]
+      ]
+    },
+    {
       "name": "Access column which is present multiple times from the same column reference",
       "description": "A regression that made it impossible to order by a column that was also present multiple times in projection",
       "query": [

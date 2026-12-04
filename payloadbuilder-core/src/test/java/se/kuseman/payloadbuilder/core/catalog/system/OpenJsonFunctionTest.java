@@ -4,6 +4,7 @@ import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -11,6 +12,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -414,5 +416,281 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
 
         assertEquals(4, rowCount);
         assertTrue(closed.isTrue());
+    }
+
+    @Test
+    void test_unpivot_values_object()
+    {
+        List<TupleVector> result = run("{ \"1000-01\": { \"a\": 1 }, \"1000-02\": { \"a\": 2, \"b\": 3 } }", unpivot("values"));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("a", Column.Type.Any), Column.of("b", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, 1, 2),
+                        VectorTestUtils.vv(Column.Type.Any, null, 3)
+                        )), result.get(0));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_entries_object_with_pointer()
+    {
+        // Sibling field after the target must not be included
+        List<TupleVector> result = run("{ \"meta\": 1, \"orders\": { \"1000-01\": { \"a\": 1 }, \"1000-02\": { \"a\": 2 } }, \"other\": { \"x\": { \"a\": 3 } } }",
+                new Option(OpenJsonFunction.JSONPATH, e("'/orders'")), unpivot("entries"));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("Key", Column.Type.Any), Column.of("a", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, "1000-01", "1000-02"),
+                        VectorTestUtils.vv(Column.Type.Any, 1, 2)
+                        )), result.get(0));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_keyvalue_object()
+    {
+        List<TupleVector> result = run("{ \"1000-01\": { \"a\": 1 }, \"1000-02\": { \"a\": 2 } }", unpivot("KeyValue"));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("Key", Column.Type.Any), Column.of("Value", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, "1000-01", "1000-02"),
+                        VectorTestUtils.vv(Column.Type.Any, Map.of("a", 1), Map.of("a", 2))
+                        )), result.get(0));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_mixed_values_falls_back_to_value_column()
+    {
+        List<TupleVector> result = run("{ \"a\": 1, \"b\": { \"x\": 2 } }", unpivot("entries"));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("Key", Column.Type.Any), Column.of("Value", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, "a", "b"),
+                        VectorTestUtils.vv(Column.Type.Any, 1, Map.of("x", 2))
+                        )), result.get(0));
+        //@formatter:on
+
+        result = run("{ \"a\": 1, \"b\": { \"x\": 2 } }", unpivot("values"));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("Value", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, 1, Map.of("x", 2))
+                        )), result.get(0));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_entries_key_column_wins_on_collision()
+    {
+        List<TupleVector> result = run("{ \"k1\": { \"key\": 1, \"a\": 2 } }", unpivot("entries"));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("Key", Column.Type.Any), Column.of("a", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, "k1"),
+                        VectorTestUtils.vv(Column.Type.Any, 2)
+                        )), result.get(0));
+        //@formatter:on
+
+        // Renaming the key column shows both
+        result = run("{ \"k1\": { \"key\": 1, \"a\": 2 } }", unpivot("entries"), new Option(OpenJsonFunction.UNPIVOTKEY, e("'orderNo'")));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("orderNo", Column.Type.Any), Column.of("key", Column.Type.Any), Column.of("a", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, "k1"),
+                        VectorTestUtils.vv(Column.Type.Any, 1),
+                        VectorTestUtils.vv(Column.Type.Any, 2)
+                        )), result.get(0));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_array_uses_index_as_key()
+    {
+        List<TupleVector> result = run("[{ \"a\": 1 }, { \"a\": 2 }]", unpivot("entries"));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("Key", Column.Type.Any), Column.of("a", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, 0, 1),
+                        VectorTestUtils.vv(Column.Type.Any, 1, 2)
+                        )), result.get(0));
+        //@formatter:on
+
+        // Values on an array is the same as no unpivot
+        result = run("[{ \"a\": 1 }, { \"a\": 2 }]", unpivot("values"));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("a", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, 1, 2)
+                        )), result.get(0));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_batch_size()
+    {
+        List<TupleVector> result = run("{ \"k1\": { \"a\": 1 }, \"k2\": { \"b\": 2 }, \"k3\": 3 }", unpivot("entries"), new Option(IExecutionContext.BATCH_SIZE, intLit(2)));
+
+        //@formatter:off
+        assertEquals(2, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("Key", Column.Type.Any), Column.of("a", Column.Type.Any), Column.of("b", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, "k1", "k2"),
+                        VectorTestUtils.vv(Column.Type.Any, 1, null),
+                        VectorTestUtils.vv(Column.Type.Any, null, 2)
+                        )), result.get(0));
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("Key", Column.Type.Any), Column.of("Value", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, "k3"),
+                        VectorTestUtils.vv(Column.Type.Any, 3)
+                        )), result.get(1));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_empty_object()
+    {
+        assertEquals(List.of(), run("{}", unpivot("entries")));
+        assertEquals(List.of(), run("{ \"rows\": {} }", new Option(OpenJsonFunction.JSONPATH, e("'/rows'")), unpivot("values")));
+    }
+
+    @Test
+    void test_unpivot_pointer_with_batch_boundary_nested_values_and_siblings()
+    {
+        List<TupleVector> result = run(
+                "{ \"before\": { \"x\": 1 }, \"o\": { \"k1\": { \"a\": [1, { \"n\": 2 }] }, \"k2\": null, \"k3\": { \"a\": { \"b\": [] } } }, \"after\": { \"y\": { \"a\": 9 } } }",
+                new Option(OpenJsonFunction.JSONPATH, e("'/o'")), unpivot("keyvalue"), new Option(IExecutionContext.BATCH_SIZE, intLit(1)));
+
+        //@formatter:off
+        assertEquals(3, result.size());
+        Schema schema = Schema.of(Column.of("Key", Column.Type.Any), Column.of("Value", Column.Type.Any));
+        VectorTestUtils.assertTupleVectorsEquals(TupleVector.of(schema, List.of(
+                VectorTestUtils.vv(Column.Type.Any, "k1"),
+                VectorTestUtils.vv(Column.Type.Any, Map.of("a", List.of(1, Map.of("n", 2)))))), result.get(0));
+        VectorTestUtils.assertTupleVectorsEquals(TupleVector.of(schema, List.of(
+                VectorTestUtils.vv(Column.Type.Any, "k2"),
+                VectorTestUtils.vv(Column.Type.Any, (Object) null))), result.get(1));
+        VectorTestUtils.assertTupleVectorsEquals(TupleVector.of(schema, List.of(
+                VectorTestUtils.vv(Column.Type.Any, "k3"),
+                VectorTestUtils.vv(Column.Type.Any, Map.of("a", Map.of("b", List.of()))))), result.get(2));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_array_index_continues_across_batches()
+    {
+        List<TupleVector> result = run("[{ \"a\": 1 }, { \"a\": 2 }, { \"a\": 3 }]", unpivot("entries"), new Option(IExecutionContext.BATCH_SIZE, intLit(2)));
+
+        //@formatter:off
+        assertEquals(2, result.size());
+        Schema schema = Schema.of(Column.of("Key", Column.Type.Any), Column.of("a", Column.Type.Any));
+        VectorTestUtils.assertTupleVectorsEquals(TupleVector.of(schema, List.of(
+                VectorTestUtils.vv(Column.Type.Any, 0, 1),
+                VectorTestUtils.vv(Column.Type.Any, 1, 2))), result.get(0));
+        VectorTestUtils.assertTupleVectorsEquals(TupleVector.of(schema, List.of(
+                VectorTestUtils.vv(Column.Type.Any, 2),
+                VectorTestUtils.vv(Column.Type.Any, 3))), result.get(1));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_only_first_root_value()
+    {
+        // Without unpivot every root value is a row
+        assertEquals(2, run("{ \"a\": 1 } { \"a\": 2 }").stream()
+                .mapToInt(TupleVector::getRowCount)
+                .sum());
+
+        List<TupleVector> result = run("{ \"a\": 1 } { \"a\": 2 }", unpivot("keyvalue"));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("Key", Column.Type.Any), Column.of("Value", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, "a"),
+                        VectorTestUtils.vv(Column.Type.Any, 1)
+                        )), result.get(0));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_key_collision_ignores_case()
+    {
+        List<TupleVector> result = run("{ \"k1\": { \"KEY\": 1, \"a\": 2 } }", unpivot("entries"));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("Key", Column.Type.Any), Column.of("a", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, "k1"),
+                        VectorTestUtils.vv(Column.Type.Any, 2)
+                        )), result.get(0));
+        //@formatter:on
+    }
+
+    @Test
+    void test_unpivot_invalid_options()
+    {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> run("{}", unpivot("rows")));
+        assertTrue(e.getMessage()
+                .contains("Valid values are: 'values', 'entries', 'keyvalue'"), e.getMessage());
+
+        e = assertThrows(IllegalArgumentException.class, () -> run("{}", new Option(OpenJsonFunction.UNPIVOTKEY, e("'k'"))));
+        assertTrue(e.getMessage()
+                .contains("requires option unpivot"), e.getMessage());
+
+        e = assertThrows(IllegalArgumentException.class, () -> run("{}", unpivot("values"), new Option(OpenJsonFunction.UNPIVOTKEY, e("'k'"))));
+        assertTrue(e.getMessage()
+                .contains("requires option unpivot"), e.getMessage());
+
+        e = assertThrows(IllegalArgumentException.class, () -> run("{}", unpivot("keyvalue"), new Option(OpenJsonFunction.UNPIVOTKEY, e("'value'"))));
+        assertTrue(e.getMessage()
+                .contains("collides with the Value column"), e.getMessage());
+
+        // Options are validated for null input too
+        e = assertThrows(IllegalArgumentException.class, () -> f.execute(context, "", asList(e("null")), new FunctionData(0, List.of(unpivot("rows")))));
+        assertTrue(e.getMessage()
+                .contains("Valid values are"), e.getMessage());
+    }
+
+    private Option unpivot(String style)
+    {
+        return new Option(OpenJsonFunction.UNPIVOT, e("'" + style + "'"));
+    }
+
+    private List<TupleVector> run(String json, Option... options)
+    {
+        TupleIterator it = f.execute(context, "", asList(e("'" + json.replace("'", "''") + "'")), new FunctionData(0, List.of(options)));
+        List<TupleVector> result = new ArrayList<>();
+        try
+        {
+            while (it.hasNext())
+            {
+                result.add(it.next());
+            }
+        }
+        finally
+        {
+            it.close();
+        }
+        return result;
     }
 }
