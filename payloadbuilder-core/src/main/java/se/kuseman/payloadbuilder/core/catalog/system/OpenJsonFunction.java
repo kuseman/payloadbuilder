@@ -415,6 +415,16 @@ class OpenJsonFunction extends TableFunctionInfo
                         keys.add(key);
                     }
 
+                    // A path pointing to an object yields only that object, don't continue
+                    // with the parents following fields
+                    if (pathPointer != null
+                            && !insideArray
+                            && !insideObject)
+                    {
+                        endFound = true;
+                        break;
+                    }
+
                     if (batch.size() >= batchSize)
                     {
                         break;

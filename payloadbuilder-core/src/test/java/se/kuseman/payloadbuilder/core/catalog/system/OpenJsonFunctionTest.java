@@ -419,6 +419,32 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
     }
 
     @Test
+    void test_pointer_to_object_with_following_siblings()
+    {
+        // Regression: the fields after the target object was returned as an extra row
+        List<TupleVector> result = run("{ \"o\": { \"a\": 1 }, \"s\": { \"x\": 2 }, \"t\": 3 }", new Option(OpenJsonFunction.JSONPATH, e("'/o'")));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("a", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, 1)
+                        )), result.get(0));
+        //@formatter:on
+
+        // Same with a nested pointer
+        result = run("{ \"p\": { \"o\": { \"a\": 1 }, \"s\": { \"x\": 2 } }, \"t\": { \"a\": 3 } }", new Option(OpenJsonFunction.JSONPATH, e("'/p/o'")));
+
+        //@formatter:off
+        assertEquals(1, result.size());
+        VectorTestUtils.assertTupleVectorsEquals(
+                TupleVector.of(Schema.of(Column.of("a", Column.Type.Any)), List.of(
+                        VectorTestUtils.vv(Column.Type.Any, 1)
+                        )), result.get(0));
+        //@formatter:on
+    }
+
+    @Test
     void test_unpivot_values_object()
     {
         List<TupleVector> result = run("{ \"1000-01\": { \"a\": 1 }, \"1000-02\": { \"a\": 2, \"b\": 3 } }", unpivot("values"));
