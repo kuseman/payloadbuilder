@@ -334,6 +334,7 @@ public interface SqlDialect
 
     /**
      * Returns the TOP-N fragment inserted right after "SELECT " in the SELECT clause (SQL Server style). Return empty string if this dialect uses a trailing clause instead.
+     *
      * <p>
      * Example for SQL Server: {@code "TOP(500) "}
      * </p>
@@ -345,6 +346,7 @@ public interface SqlDialect
 
     /**
      * Appends a trailing row-limiting clause to the query (MySQL/PostgreSQL/ANSI style). Only called when {@link #selectTopN(int)} returns an empty string.
+     *
      * <p>
      * Default: ANSI SQL {@code FETCH FIRST n ROWS ONLY}.
      * </p>

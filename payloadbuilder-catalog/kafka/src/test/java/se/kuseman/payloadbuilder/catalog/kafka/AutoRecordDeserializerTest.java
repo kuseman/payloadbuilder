@@ -31,6 +31,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_null()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(NO_REGISTRY, null);
         assertNull(d.deserializeValue(null));
         assertNull(d.deserializeKey(null));
@@ -39,6 +40,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_key_is_text()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(NO_REGISTRY, null);
         assertEquals(UTF8String.from("{\"a\":1}"), d.deserializeKey(bytes("{\"a\":1}")));
     }
@@ -46,6 +48,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_json_values_match_json_deserializer()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(NO_REGISTRY, null);
         for (String value : List.of("{\"name\":\"Alice\",\"age\":30}", "[1,2,\"x\"]", "42", "-1.5", "1e5", "2.5E-3", " 7 \n", "true", "false", " true\r\n", "\"quoted\""))
         {
@@ -62,6 +65,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_json_null_literal()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(NO_REGISTRY, null);
         assertNull(d.deserializeValue(bytes("null")));
         assertNull(d.deserializeValue(bytes("  null \n")));
@@ -70,6 +74,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_leading_whitespace_and_bom()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(NO_REGISTRY, null);
         assertEquals(Map.of("a", 1), d.deserializeValue(bytes(" \t\r\n{\"a\":1}  \n")));
 
@@ -83,6 +88,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_text()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(NO_REGISTRY, null);
         for (String value : List.of("Customer 0", "{not json", "42 apples", "true story", "nothing", "[1,2", "\"unterminated", "{\"a\":1} trailing", "åäö", "2026-11-22 INFO start", "-x", "1.2.3",
                 "12 34", "nullable", "falsey", "truex", "null x", "{\"a\":1}{\"a\":2}"))
@@ -94,6 +100,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_empty_value_is_empty_string()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(NO_REGISTRY, null);
         assertEquals(UTF8String.from(""), d.deserializeValue(new byte[0]));
         assertEquals(UTF8String.from("   "), d.deserializeValue(bytes("   ")));
@@ -102,6 +109,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_short_value_starting_with_nul_is_text()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id -> fail("lookup"), null);
         byte[] value = { 0, 'a', 'b' };
         assertEquals(UTF8String.from(new String(value, StandardCharsets.UTF_8)), d.deserializeValue(value));
@@ -110,6 +118,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_no_registry_wire_format_json_payload()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(NO_REGISTRY, null);
         assertEquals(Map.of("a", 1), d.deserializeValue(wire(7, bytes("{\"a\":1}"))));
     }
@@ -117,6 +126,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_no_registry_wire_format_other_payload_is_text()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(NO_REGISTRY, null);
         byte[] value = wire(7, new byte[] { 2, 10, 'A', 'l', 'i', 'c', 'e' });
         assertEquals(UTF8String.from(new String(value, StandardCharsets.UTF_8)), d.deserializeValue(value));
@@ -133,6 +143,7 @@ class AutoRecordDeserializerTest
         IRecordDeserializer delegate = new StubDeserializer(received, decoded);
         AtomicInteger created = new AtomicInteger();
 
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id -> schema(id, "AVRO"), () ->
         {
             created.incrementAndGet();
@@ -151,6 +162,7 @@ class AutoRecordDeserializerTest
     void test_registry_schema_id_is_read_big_endian()
     {
         List<Integer> ids = new ArrayList<>();
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id ->
         {
             ids.add(id);
@@ -165,6 +177,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_registry_json_schema()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id -> schema(id, "JSON"), () -> fail("avro factory"));
         assertEquals(Map.of("a", 1), d.deserializeValue(wire(3, bytes("{\"a\":1}"))));
         assertEquals(List.of(1, 2), d.deserializeValue(wire(3, bytes(" [1,2] "))));
@@ -173,6 +186,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_registry_json_schema_invalid_payload_fails()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id -> schema(id, "JSON"), null);
         RuntimeException e = assertThrows(RuntimeException.class, () -> d.deserializeValue(wire(3, bytes("{not json"))));
         assertEquals("Failed to deserialize JSON Schema value (schema id 3)", e.getMessage());
@@ -184,6 +198,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_registry_protobuf_fails()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id -> schema(id, "PROTOBUF"), () -> fail("avro factory"));
         RuntimeException e = assertThrows(RuntimeException.class, () -> d.deserializeValue(wire(9, new byte[] { 0, 8, 1 })));
         assertEquals("Value is a Protobuf schema-registry value (schema id 9); Protobuf isn't supported", e.getMessage());
@@ -192,6 +207,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_registry_unknown_schema_type_fails()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id -> schema(id, "XML"), null);
         RuntimeException e = assertThrows(RuntimeException.class, () -> d.deserializeValue(wire(9, bytes("<a/>"))));
         assertEquals("Value has unsupported schema type 'XML' (schema id 9)", e.getMessage());
@@ -201,6 +217,7 @@ class AutoRecordDeserializerTest
     void test_registry_lookup_failure_fails_value()
     {
         RuntimeException lookupError = new RuntimeException("Failed to fetch schema id 9");
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id ->
         {
             throw lookupError;
@@ -212,6 +229,7 @@ class AutoRecordDeserializerTest
     @Test
     void test_registry_does_not_affect_values_without_header()
     {
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id -> fail("lookup"), () -> fail("avro factory"));
         assertEquals(Map.of("a", 1), d.deserializeValue(bytes("{\"a\":1}")));
         assertEquals(UTF8String.from("Customer 0"), d.deserializeValue(bytes("Customer 0")));
@@ -260,6 +278,7 @@ class AutoRecordDeserializerTest
                 throw new NoClassDefFoundError("org/apache/avro/generic/GenericDatumReader");
             }
         };
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id -> schema(id, "AVRO"), () ->
         {
             factoryCalls.incrementAndGet();
@@ -290,6 +309,7 @@ class AutoRecordDeserializerTest
                 throw decodeError;
             }
         };
+        @SuppressWarnings("resource")
         AutoRecordDeserializer d = new AutoRecordDeserializer(id -> schema(id, "AVRO"), () -> failing);
         assertSame(decodeError, assertThrows(RuntimeException.class, () -> d.deserializeValue(wire(1, new byte[] { 2 }))));
     }
