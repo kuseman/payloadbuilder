@@ -51,6 +51,7 @@ import se.kuseman.payloadbuilder.api.catalog.ISortItem.NullOrder;
 import se.kuseman.payloadbuilder.api.catalog.Index;
 import se.kuseman.payloadbuilder.api.catalog.InsertIntoData;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.ResolvedType;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
 import se.kuseman.payloadbuilder.api.catalog.SelectIntoData;
@@ -97,6 +98,12 @@ public class JdbcCatalog extends Catalog
                 .namingPattern("JdbcCatalog-Datasource-housekeeper-%d")
                 .build());
         houseKeepingFuture = scheduler.scheduleAtFixedRate(houseKeepingRunnable, 10, 10, TimeUnit.MINUTES);
+    }
+
+    @Override
+    public List<OptionInfo> getTableOptions(IExecutionContext context, String catalogAlias, QualifiedName table, List<Option> options)
+    {
+        return JdbcOptions.TABLE;
     }
 
     @Override
@@ -229,7 +236,7 @@ public class JdbcCatalog extends Catalog
         }
         IExpression tableHintsOption = data.getOptions()
                 .stream()
-                .filter(o -> TABLE_HINTS.equalsIgnoreCase(o.getOption()))
+                .filter(o -> JdbcOptions.TABLE_HINTS.matches(o.getOption()))
                 .map(Option::getValueExpression)
                 .findAny()
                 .orElse(null);
@@ -240,7 +247,7 @@ public class JdbcCatalog extends Catalog
     private Projection getOptionProjection(List<Option> options)
     {
         Option projection = options.stream()
-                .filter(o -> PROJECTION.equalsIgnoreCase(o.getOption()))
+                .filter(o -> JdbcOptions.PROJECTION.matches(o.getOption()))
                 .findAny()
                 .orElse(null);
 

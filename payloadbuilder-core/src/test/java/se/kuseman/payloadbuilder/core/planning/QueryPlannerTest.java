@@ -40,6 +40,7 @@ import se.kuseman.payloadbuilder.api.catalog.ISortItem.Order;
 import se.kuseman.payloadbuilder.api.catalog.Index;
 import se.kuseman.payloadbuilder.api.catalog.Index.ColumnsType;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.ResolvedType;
 import se.kuseman.payloadbuilder.api.catalog.ScalarFunctionInfo;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
@@ -1906,7 +1907,7 @@ class QueryPlannerTest extends APhysicalPlanTest
                 new TableScan(0, expectedSchemaA, tableA, "test", t.scanDataSources.get(0), emptyList()),
                 new Filter(
                     2,
-                    new TableScan(1, expectedSchemaB, tableB, "test", t.scanDataSources.get(1), List.of(new Option(QueryPlanner.FORCE_NO_INDEX, LiteralBooleanExpression.TRUE))),
+                    new TableScan(1, expectedSchemaB, tableB, "test", t.scanDataSources.get(1), List.of(new Option(OptionInfo.FORCE_NO_INDEX.getName(), LiteralBooleanExpression.TRUE))),
                     new ExpressionPredicate(eq(cre("active", tableB, CoreColumn.Type.NAMED_ASTERISK), LiteralBooleanExpression.TRUE))),
                 List.of(cre("col", tableA, CoreColumn.Type.NAMED_ASTERISK)),
                 List.of(cre("col", tableB, CoreColumn.Type.NAMED_ASTERISK)),

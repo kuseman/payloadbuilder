@@ -83,6 +83,22 @@ public abstract class Catalog
         return getTableSchema(context, catalogAlias, table);
     }
 
+    /**
+     * Return the options (WITH) that provided table accepts when read, inserted into or selected into, see {@link OptionInfo#getScopes()}. Used for documentation and by editors to complete options.
+     * The options are declarations only, unknown options are not rejected. {@link OptionInfo#FORCE_NO_INDEX} is handled by the planner for all tables and should not be returned.
+     *
+     * @param context Execution context
+     * @param catalogAlias The query specific catalog alias
+     * @param table Name of the table as written in the query (without catalog alias). {@link QualifiedName#EMPTY} when the table is not known, return the options of all tables then.
+     * @param options Options written so far, an editor passes the ones that have a constant value. A catalog that forwards options to a function can use them to return the options of that function
+     * too, for example depending on a content type option.
+     * @since 1.19.0
+     */
+    public List<OptionInfo> getTableOptions(IExecutionContext context, String catalogAlias, QualifiedName table, List<Option> options)
+    {
+        return List.of();
+    }
+
     /** Create a scan {@link IDatasource} for provided table */
     public IDatasource getScanDataSource(IQuerySession session, String catalogAlias, QualifiedName table, DatasourceData data)
     {

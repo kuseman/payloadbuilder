@@ -164,7 +164,7 @@ class KafkaIntegrationTest
         IExecutionContext context = createContext();
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", TEST_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), emptyList(), Projection.ALL, options));
@@ -221,8 +221,8 @@ class KafkaIntegrationTest
         IExecutionContext context = createContext();
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
-        options.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("raw")));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("raw")));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", TEST_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), emptyList(), Projection.ALL, options));
@@ -262,8 +262,8 @@ class KafkaIntegrationTest
         IExecutionContext context = createContext(new HashMap<>(Map.of(KafkaCatalog.TOPIC, TEST_TOPIC)));
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
-        options.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("raw")));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("raw")));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic"), new DatasourceData(0, new ArrayList<>(), emptyList(), Projection.ALL, options));
 
@@ -302,8 +302,8 @@ class KafkaIntegrationTest
         IExecutionContext context = createContext();
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("0")));
-        options.add(new Option(KafkaOptions.END, ExpressionTestUtils.createStringExpression("2")));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("0")));
+        options.add(new Option(KafkaOptions.END.getName(), ExpressionTestUtils.createStringExpression("2")));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", TEST_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), emptyList(), Projection.ALL, options));
@@ -344,7 +344,7 @@ class KafkaIntegrationTest
         IExecutionContext context = createContext();
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", TEST_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), emptyList(), Projection.ALL, options));
@@ -560,8 +560,8 @@ class KafkaIntegrationTest
         IExecutionContext context = createContext();
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
-        options.add(new Option(KafkaOptions.MODE, ExpressionTestUtils.createStringExpression("stream")));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.MODE.getName(), ExpressionTestUtils.createStringExpression("stream")));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", TEST_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), emptyList(), Projection.ALL, options));
@@ -603,9 +603,9 @@ class KafkaIntegrationTest
         IExecutionContext context = createContext();
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
-        options.add(new Option(KafkaOptions.SORT_ORDER, ExpressionTestUtils.createStringExpression("newest")));
-        options.add(new Option(KafkaOptions.TAIL_COUNT, ExpressionTestUtils.createIntegerExpression(NUM_MESSAGES)));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.SORT_ORDER.getName(), ExpressionTestUtils.createStringExpression("newest")));
+        options.add(new Option(KafkaOptions.TAIL_COUNT.getName(), ExpressionTestUtils.createIntegerExpression(NUM_MESSAGES)));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", TEST_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), emptyList(), Projection.ALL, options));
@@ -644,9 +644,9 @@ class KafkaIntegrationTest
         IExecutionContext context = createContext();
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
-        options.add(new Option(KafkaOptions.SORT_ORDER, ExpressionTestUtils.createStringExpression("newest")));
-        options.add(new Option(KafkaOptions.TAIL_COUNT, ExpressionTestUtils.createIntegerExpression(1)));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.SORT_ORDER.getName(), ExpressionTestUtils.createStringExpression("newest")));
+        options.add(new Option(KafkaOptions.TAIL_COUNT.getName(), ExpressionTestUtils.createIntegerExpression(1)));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", TEST_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), emptyList(), Projection.ALL, options));
@@ -679,7 +679,7 @@ class KafkaIntegrationTest
 
         List<ISortItem> sortItems = new ArrayList<>(List.of(TestUtils.mockSortItem(QualifiedName.of("timestamp"), ISortItem.Order.DESC)));
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", TEST_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), sortItems, Projection.ALL, options));
@@ -723,7 +723,7 @@ class KafkaIntegrationTest
 
         List<ISortItem> sortItems = new ArrayList<>(List.of(TestUtils.mockSortItem(QualifiedName.of("offset"), ISortItem.Order.DESC)));
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", TEST_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), sortItems, Projection.ALL, options));
@@ -767,9 +767,9 @@ class KafkaIntegrationTest
 
         List<ISortItem> sortItems = new ArrayList<>(List.of(TestUtils.mockSortItem(QualifiedName.of("key"), ISortItem.Order.ASC)));
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
-        options.add(new Option(KafkaOptions.SORT_ORDER, ExpressionTestUtils.createStringExpression("newest")));
-        options.add(new Option(KafkaOptions.TAIL_COUNT, ExpressionTestUtils.createIntegerExpression(NUM_MESSAGES)));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.SORT_ORDER.getName(), ExpressionTestUtils.createStringExpression("newest")));
+        options.add(new Option(KafkaOptions.TAIL_COUNT.getName(), ExpressionTestUtils.createIntegerExpression(NUM_MESSAGES)));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", TEST_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), sortItems, Projection.ALL, options));
@@ -911,7 +911,7 @@ class KafkaIntegrationTest
         produceToSinglePartition(topic, List.of("{\"orderId\":1}", "Customer 0"));
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("json")));
+        options.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("json")));
 
         RuntimeException e = assertThrows(RuntimeException.class, () -> readValuesByOffset(topic, options));
         assertEquals("Value deserialization error at 0:1", e.getMessage());

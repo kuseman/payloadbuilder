@@ -15,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -32,12 +33,14 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 
-import se.kuseman.payloadbuilder.api.QualifiedName;
 import se.kuseman.payloadbuilder.api.catalog.Column;
 import se.kuseman.payloadbuilder.api.catalog.Column.Type;
+import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.ResolvedType;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
 import se.kuseman.payloadbuilder.api.catalog.TableFunctionInfo;
+import se.kuseman.payloadbuilder.api.catalog.ValueDomain;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
 import se.kuseman.payloadbuilder.api.execution.TupleIterator;
 import se.kuseman.payloadbuilder.api.execution.TupleVector;
@@ -50,8 +53,12 @@ import se.kuseman.payloadbuilder.core.execution.VectorUtils;
 /** TVF for opening an xml argument and transform into a {@link TupleIterator} */
 class OpenXmlFunction extends TableFunctionInfo
 {
-    static final QualifiedName XMLPATH = QualifiedName.of("xmlpath");
-    static final QualifiedName XMLCOLUMNS = QualifiedName.of("xmlcolumns");
+    static final OptionInfo XMLPATH = OptionInfo.of("xmlPath", ValueDomain.of(ResolvedType.STRING, "A slash delimited path, for example `'/path/to/rows'`."),
+            "A path (slash delimited) in the XML from where to build rows. Note! This is NOT regular XmlPath but rather a very primitive variant that digs down through XML elements until destination "
+                                                                                                                                                              + "is found.");
+    static final OptionInfo XMLCOLUMNS = OptionInfo.of("xmlColumns", ValueDomain.of(ResolvedType.STRING, "Comma separated element names, for example `'column1,column2'`."),
+            "Element names to fetch, to limit the amount of data to read. These will be the schema columns.");
+    private static final List<OptionInfo> OPTIONS = List.of(XMLPATH, XMLCOLUMNS, OptionInfo.BATCH_SIZE);
     private static final QName NIL = new QName("http://www.w3.org/2001/XMLSchema-instance", "nil", "xsi");
 
     public OpenXmlFunction()
@@ -63,6 +70,12 @@ class OpenXmlFunction extends TableFunctionInfo
     public Arity arity()
     {
         return Arity.ONE;
+    }
+
+    @Override
+    public List<OptionInfo> getOptions(IExecutionContext context, String catalogAlias, List<IExpression> arguments, List<Option> options)
+    {
+        return OPTIONS;
     }
 
     private Pair<Closeable, XMLEventReader> getXmlReader(XMLInputFactory xmlInputFactory, ValueVector value) throws XMLStreamException
@@ -103,17 +116,11 @@ class OpenXmlFunction extends TableFunctionInfo
         try
         {
             // TODO: schema input
-            ValueVector vv = context.getOption(XMLPATH, data.getOptions());
-            xmlPath = vv == null
-                    || vv.isNull(0) ? ""
-                            : vv.getString(0)
-                                    .toString();
+            xmlPath = Objects.toString(XMLPATH.evalString(context, data.getOptions()), "");
 
-            vv = context.getOption(XMLCOLUMNS, data.getOptions());
-            columnsOption = vv == null
-                    || vv.isNull(0) ? null
-                            : StringUtils.split(vv.getString(0)
-                                    .toString(), ',');
+            String xmlColumns = XMLCOLUMNS.evalString(context, data.getOptions());
+            columnsOption = xmlColumns == null ? null
+                    : StringUtils.split(xmlColumns, ',');
 
             XMLInputFactory xmlInputFactory = XMLInputFactory.newInstance();
             Pair<Closeable, XMLEventReader> pair = getXmlReader(xmlInputFactory, value);

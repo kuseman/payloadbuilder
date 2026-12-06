@@ -2,7 +2,6 @@ package se.kuseman.payloadbuilder.catalog.fs;
 
 import static java.util.Collections.emptyList;
 import static java.util.Objects.requireNonNull;
-import static org.apache.commons.lang3.StringUtils.upperCase;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -23,8 +22,10 @@ import se.kuseman.payloadbuilder.api.catalog.CompileException;
 import se.kuseman.payloadbuilder.api.catalog.DatasourceData;
 import se.kuseman.payloadbuilder.api.catalog.IDatasink;
 import se.kuseman.payloadbuilder.api.catalog.IDatasource;
+import se.kuseman.payloadbuilder.api.catalog.IDomainValue;
 import se.kuseman.payloadbuilder.api.catalog.InsertIntoData;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.ResolvedType;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
 import se.kuseman.payloadbuilder.api.catalog.SelectIntoData;
@@ -56,6 +57,12 @@ public class FilesystemCatalog extends Catalog
         registerFunction(new ListFunction());
         registerFunction(new FileFunction());
         registerFunction(new ContentsFunction());
+    }
+
+    @Override
+    public List<OptionInfo> getTableOptions(IExecutionContext context, String catalogAlias, QualifiedName table, List<Option> options)
+    {
+        return FilesystemOptions.getOptions(context, table, options);
     }
 
     @Override
@@ -221,13 +228,8 @@ public class FilesystemCatalog extends Catalog
     {
         String filename = getFilename(context.getSession(), catalogAlias, table);
         IExecutionContext.VectorWriterFormat type;
-        ValueVector format = context.getOption(FORMAT, options);
-        if (format != null
-                && !format.isNull(0))
-        {
-            type = IExecutionContext.VectorWriterFormat.valueOf(upperCase(format.valueAsString(0)));
-        }
-        else
+        type = FilesystemOptions.FORMAT_WRITE.evalEnum(context, options, VectorWriterFormat.class);
+        if (type == null)
         {
             String extension = FilenameUtils.getExtension(filename);
             if ("CSV".equalsIgnoreCase(extension))
@@ -256,13 +258,8 @@ public class FilesystemCatalog extends Catalog
     {
         String filename = getFilename(context.getSession(), catalogAlias, table);
         Format type;
-        ValueVector format = context.getOption(FORMAT, options);
-        if (format != null
-                && !format.isNull(0))
-        {
-            type = Format.valueOf(upperCase(format.valueAsString(0)));
-        }
-        else
+        type = FilesystemOptions.FORMAT_READ.evalEnum(context, options, Format.class);
+        if (type == null)
         {
             type = Format.from(FilenameUtils.getExtension(filename));
             if (type == null)
@@ -285,7 +282,7 @@ public class FilesystemCatalog extends Catalog
         return new ReadResolveResult(filename, type, tableFunction, options);
     }
 
-    enum Format
+    enum Format implements IDomainValue
     {
         JSON("OPENJSON"),
         CSV("OPENCSV"),
@@ -299,7 +296,18 @@ public class FilesystemCatalog extends Catalog
             this.systemFunction = requireNonNull(systemFunction);
         }
 
-        private static Format from(String value)
+        String systemFunction()
+        {
+            return systemFunction;
+        }
+
+        @Override
+        public String getDomainDescription()
+        {
+            return "Read with `" + systemFunction.toLowerCase() + "`.";
+        }
+
+        static Format from(String value)
         {
             return Arrays.stream(VALUES)
                     .filter(v -> v.name()

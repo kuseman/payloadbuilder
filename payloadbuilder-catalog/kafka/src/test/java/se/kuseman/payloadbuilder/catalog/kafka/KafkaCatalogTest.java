@@ -78,7 +78,7 @@ class KafkaCatalogTest
         List<ISortItem> sortItems = new ArrayList<>(List.of(mockSortItem(QualifiedName.of("timestamp"), ISortItem.Order.DESC)));
 
         List<se.kuseman.payloadbuilder.api.catalog.Option> options = List
-                .of(new se.kuseman.payloadbuilder.api.catalog.Option(KafkaOptions.MODE, se.kuseman.payloadbuilder.test.ExpressionTestUtils.createStringExpression("stream")));
+                .of(new se.kuseman.payloadbuilder.api.catalog.Option(KafkaOptions.MODE.getName(), se.kuseman.payloadbuilder.test.ExpressionTestUtils.createStringExpression("stream")));
 
         IDatasource ds = catalog
                 .getScanDataSource(TestUtils.mockExecutionContext("kafka", Map.of(KafkaCatalog.TOPIC, "orders", KafkaCatalog.BOOTSTRAP_SERVERS, "localhost:9092"), 0, new KafkaNodeData())

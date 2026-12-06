@@ -15,6 +15,7 @@ import org.apache.hc.core5.http.HttpHeaders;
 import se.kuseman.payloadbuilder.api.catalog.Catalog;
 import se.kuseman.payloadbuilder.api.catalog.Column.Type;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.ResolvedType;
 import se.kuseman.payloadbuilder.api.catalog.TableFunctionInfo;
 import se.kuseman.payloadbuilder.api.catalog.TableFunctionInfo.FunctionData;
@@ -35,6 +36,18 @@ public abstract class ATableFunctionForwardResponseTransformer implements IRespo
     {
         this.function = requireNonNull(function);
         this.contentType = requireNonNull(contentType);
+    }
+
+    /** Name of the system catalog table function the response is forwarded to */
+    public String getFunction()
+    {
+        return function;
+    }
+
+    /** The content type this transformer handles */
+    public ContentType getContentType()
+    {
+        return contentType;
     }
 
     @Override
@@ -58,6 +71,33 @@ public abstract class ATableFunctionForwardResponseTransformer implements IRespo
 
         // This is probably not a response we can handle
         return false;
+    }
+
+    @Override
+    public List<OptionInfo> getOptions(IExecutionContext context, ContentType accept, List<Option> options)
+    {
+        if (accept != null
+                && !contentType.isSameMimeType(accept))
+        {
+            return List.of();
+        }
+        if (context == null
+                || context.getSession() == null)
+        {
+            return List.of();
+        }
+        TableFunctionInfo tableFunction = context.getSession()
+                .getSystemCatalog()
+                .getTableFunction(function);
+        if (tableFunction == null)
+        {
+            return List.of();
+        }
+        String prefix = "*Forwarded to `" + function + "` when the response is `" + contentType.getMimeType() + "`.*\n\n";
+        return tableFunction.getOptions(context, Catalog.SYSTEM_CATALOG_ALIAS, List.of(), options)
+                .stream()
+                .map(o -> o.withDescription(prefix + o.getDescription()))
+                .toList();
     }
 
     @Override

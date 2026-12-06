@@ -9,6 +9,8 @@ import com.mongodb.client.AggregateIterable;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoCollection;
 
+import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.TableFunctionInfo;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
 import se.kuseman.payloadbuilder.api.execution.TupleIterator;
@@ -23,6 +25,12 @@ class AggregateFunction extends TableFunctionInfo
     {
         super("aggregate");
         this.catalog = catalog;
+    }
+
+    @Override
+    public List<OptionInfo> getOptions(IExecutionContext context, String catalogAlias, List<IExpression> arguments, List<Option> options)
+    {
+        return List.of(OptionInfo.BATCH_SIZE);
     }
 
     @Override

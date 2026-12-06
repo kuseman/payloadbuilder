@@ -21,6 +21,7 @@ import se.kuseman.payloadbuilder.api.catalog.IDatasink;
 import se.kuseman.payloadbuilder.api.catalog.IDatasource;
 import se.kuseman.payloadbuilder.api.catalog.Index;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.ResolvedType;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
 import se.kuseman.payloadbuilder.api.catalog.SelectIntoData;
@@ -424,6 +425,19 @@ public class SystemCatalog extends Catalog
                 return TupleIterator.singleton(tupleVector.apply(context));
             }
         };
+    }
+
+    @Override
+    public List<OptionInfo> getTableOptions(IExecutionContext context, String catalogAlias, QualifiedName table, List<Option> options)
+    {
+        // Only temporary tables accepts options
+        if (table == null
+                || table.size() == 0
+                || "#".equals(table.getFirst()))
+        {
+            return SelectIntoTempTableSink.OPTIONS;
+        }
+        return List.of();
     }
 
     @Override

@@ -10,8 +10,8 @@ import java.util.Map;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 
-import se.kuseman.payloadbuilder.api.QualifiedName;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.TableFunctionInfo;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
 import se.kuseman.payloadbuilder.api.execution.TupleIterator;
@@ -21,7 +21,6 @@ import se.kuseman.payloadbuilder.api.expression.IExpression;
 /** TVF for http query to be able to cross/outer apply http calls */
 class QueryFunction extends TableFunctionInfo
 {
-    static final QualifiedName BODY = QualifiedName.of("body");
     private final HttpClientProvider httpClientProvider;
     private final List<IResponseTransformer> responseTransformers;
 
@@ -46,6 +45,12 @@ class QueryFunction extends TableFunctionInfo
         properties.put("Body", getBody(context, functionData.getOptions()));
         properties.put("Request", requestString);
         return properties;
+    }
+
+    @Override
+    public List<OptionInfo> getOptions(IExecutionContext context, String catalogAlias, List<IExpression> arguments, List<Option> options)
+    {
+        return HttpOptions.withForwardedOptions(context, HttpOptions.QUERY_FUNCTION, responseTransformers, options);
     }
 
     @Override
@@ -95,20 +100,6 @@ class QueryFunction extends TableFunctionInfo
 
     private String getBody(IExecutionContext context, List<Option> options)
     {
-        IExpression expression = options.stream()
-                .filter(o -> BODY.equalsIgnoreCase(o.getOption()))
-                .map(o -> o.getValueExpression())
-                .findAny()
-                .orElse(null);
-        if (expression == null)
-        {
-            return null;
-        }
-
-        ValueVector vv = expression.eval(context);
-        return vv == null
-                || vv.isNull(0) ? null
-                        : vv.getString(0)
-                                .toString();
+        return HttpOptions.BODY.evalString(context, options);
     }
 }

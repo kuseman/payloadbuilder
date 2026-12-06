@@ -260,7 +260,7 @@ class KafkaAvroIntegrationTest
         assumeTrue(available, "Docker/Schema Registry not available");
 
         List<Option> avroOptions = new ArrayList<>();
-        avroOptions.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("avro")));
+        avroOptions.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("avro")));
 
         Map<Long, Object> avro = readValuesByOffset(createContext(), AVRO_TOPIC, avroOptions);
         Map<Long, Object> auto = readValuesByOffset(createContext(), AVRO_TOPIC, new ArrayList<>());
@@ -305,7 +305,7 @@ class KafkaAvroIntegrationTest
 
         // Explicit avro: the JSON Schema value fails with a clear message
         List<Option> avroOptions = new ArrayList<>();
-        avroOptions.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("avro")));
+        avroOptions.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("avro")));
         RuntimeException e = assertThrows(RuntimeException.class, () -> readValuesByOffset(createContext(), topic, avroOptions));
         assertEquals("Value deserialization error at 0:0", e.getMessage());
         assertEquals("Schema id " + jsonSchemaId + " is JSON, not Avro", e.getCause()
@@ -372,8 +372,8 @@ class KafkaAvroIntegrationTest
         IExecutionContext context = createContext();
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
-        options.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("avro")));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("avro")));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", AVRO_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), emptyList(), Projection.ALL, options));
@@ -449,8 +449,8 @@ class KafkaAvroIntegrationTest
         IExecutionContext context = createContext();
 
         List<Option> options = new ArrayList<>();
-        options.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("earliest")));
-        options.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("avro")));
+        options.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("earliest")));
+        options.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("avro")));
 
         IDatasource ds = catalog.getScanDataSource(context.getSession(), CATALOG_ALIAS, QualifiedName.of("topic", AVRO_TOPIC),
                 new DatasourceData(0, new ArrayList<>(), emptyList(), Projection.ALL, options));

@@ -56,6 +56,26 @@ public abstract class TableFunctionInfo extends FunctionInfo
     public abstract TupleIterator execute(IExecutionContext context, String catalogAlias, List<IExpression> arguments, FunctionData functionData);
 
     /**
+     * Return the options (WITH) this function accepts. Used for documentation and by editors to complete options. The options are declarations only, unknown options are not rejected. Read them with
+     * the {@link OptionInfo} eval methods so the declaration and the implementation agree.
+     *
+     * <p>
+     * {@code arguments} and {@code options} are what is known so far, an editor passes the options already written that have a constant value. A function that forwards options to another function can
+     * use them to return the options of that function too, for example depending on a content type option.
+     * </p>
+     *
+     * @param context Execution context
+     * @param catalogAlias The query specific catalog alias used in this invocation
+     * @param arguments Function arguments, empty when not known
+     * @param options Options written so far
+     * @since 1.19.0
+     */
+    public List<OptionInfo> getOptions(IExecutionContext context, String catalogAlias, List<IExpression> arguments, List<Option> options)
+    {
+        return List.of();
+    }
+
+    /**
      * Returns a map with describe properties that is used during describe/analyze statements
      */
     public Map<String, Object> getDescribeProperties(IExecutionContext context, String catalogAlias, List<IExpression> arguments, FunctionData functionData)

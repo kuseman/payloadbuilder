@@ -18,6 +18,7 @@ import se.kuseman.payloadbuilder.api.OutputWriter;
 import se.kuseman.payloadbuilder.api.QualifiedName;
 import se.kuseman.payloadbuilder.api.catalog.Option;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
+import se.kuseman.payloadbuilder.api.execution.VectorWriterOptions;
 
 /** Output writer that writes CSV */
 public class CsvOutputWriter implements OutputWriter
@@ -453,6 +454,8 @@ public class CsvOutputWriter implements OutputWriter
             this.resultSetSeparator = resultSetSeparator;
         }
 
+        private static final QualifiedName SEPARATOR_CHAR_ALIAS = QualifiedName.of("separatorChar");
+
         /** Construct settings from a list of options. */
         public static CsvSettings fromOptions(IExecutionContext context, List<Option> options)
         {
@@ -461,10 +464,8 @@ public class CsvOutputWriter implements OutputWriter
             String str;
             for (Option option : options)
             {
-                if (QualifiedName.of("separatorChar")
-                        .equalsIgnoreCase(option.getOption())
-                        || QualifiedName.of("columnSeparator")
-                                .equalsIgnoreCase(option.getOption()))
+                if (SEPARATOR_CHAR_ALIAS.equalsIgnoreCase(option.getOption())
+                        || VectorWriterOptions.CSV_COLUMN_SEPARATOR.matches(option.getOption()))
                 {
                     str = option.getValueExpression()
                             .eval(context)
@@ -473,8 +474,7 @@ public class CsvOutputWriter implements OutputWriter
                             && str.length() >= 1 ? str.charAt(0)
                                     : settings.separatorChar;
                 }
-                else if (QualifiedName.of("escapeChar")
-                        .equalsIgnoreCase(option.getOption()))
+                else if (VectorWriterOptions.CSV_ESCAPE_CHAR.matches(option.getOption()))
                 {
                     str = option.getValueExpression()
                             .eval(context)

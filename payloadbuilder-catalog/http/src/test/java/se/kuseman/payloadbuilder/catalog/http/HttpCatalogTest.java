@@ -139,7 +139,7 @@ class HttpCatalogTest
     void test_getSeekDataSource_post()
     {
         IExecutionContext context = TestUtils.mockExecutionContext("http", emptyMap(), 0, null);
-        DatasourceData data = new DatasourceData(0, emptyList(), emptyList(), Projection.ALL, List.of(new Option(HttpCatalog.METHOD, ExpressionTestUtils.createStringExpression("post")),
+        DatasourceData data = new DatasourceData(0, emptyList(), emptyList(), Projection.ALL, List.of(new Option(HttpOptions.METHOD.getName(), ExpressionTestUtils.createStringExpression("post")),
                 new Option(QualifiedName.of(HttpCatalog.BODY_PATTERN), ExpressionTestUtils.createStringExpression("{\"keys\":[{{id}}]}"))));
 
         QualifiedName table = QualifiedName.of("http://localhost:" + mockServer.getPort());
@@ -178,7 +178,7 @@ class HttpCatalogTest
     {
         IExecutionContext context = TestUtils.mockExecutionContext("http", emptyMap(), 0, null);
         DatasourceData data = new DatasourceData(0, emptyList(), emptyList(), Projection.ALL,
-                List.of(new Option(QualifiedName.of(HttpCatalog.METHOD), ExpressionTestUtils.createStringExpression("post")),
+                List.of(new Option(HttpOptions.METHOD.getName(), ExpressionTestUtils.createStringExpression("post")),
                         new Option(QualifiedName.of(HttpCatalog.BODY_PATTERN), ExpressionTestUtils.createStringExpression("{\"keys\":[{{key}}]}")),
                         new Option(QualifiedName.of("jsonpath"), ExpressionTestUtils.createStringExpression("/ids"))));
 
@@ -219,7 +219,7 @@ class HttpCatalogTest
         IExecutionContext context = TestUtils.mockExecutionContext("http", emptyMap(), 0, null);
         //@formatter:off
         DatasourceData data = new DatasourceData(0, emptyList(), emptyList(), Projection.ALL, List.of(
-                new Option(HttpCatalog.METHOD, ExpressionTestUtils.createStringExpression("post")),
+                new Option(HttpOptions.METHOD.getName(), ExpressionTestUtils.createStringExpression("post")),
                 new Option(QualifiedName.of(HttpCatalog.BODY_PATTERN), ExpressionTestUtils.createStringExpression("{\"keys\":[{{id}}]}"))));
         //@formatter:on
 
@@ -483,7 +483,7 @@ class HttpCatalogTest
         IExecutionContext context = TestUtils.mockExecutionContext("http", emptyMap(), 0, null);
 
         TupleIterator it = function.execute(context, "http", List.of(ExpressionTestUtils.createStringExpression("http://localhost:12345")),
-                new FunctionData(0, asList(new Option(HttpCatalog.FAIL_ON_NON_200, ExpressionTestUtils.createStringExpression("false")))));
+                new FunctionData(0, asList(new Option(HttpOptions.FAIL_ON_NON_200.getName(), ExpressionTestUtils.createStringExpression("false")))));
         assertFalse(it.hasNext());
     }
 
@@ -502,7 +502,7 @@ class HttpCatalogTest
         IExecutionContext context = TestUtils.mockExecutionContext("http", emptyMap(), 0, null);
 
         TupleIterator it = function.execute(context, "http", List.of(ExpressionTestUtils.createStringExpression("http://localhost:" + mockServer.getPort())),
-                new FunctionData(0, asList(new Option(HttpCatalog.FAIL_ON_NON_200, ExpressionTestUtils.createStringExpression("false")))));
+                new FunctionData(0, asList(new Option(HttpOptions.FAIL_ON_NON_200.getName(), ExpressionTestUtils.createStringExpression("false")))));
         assertFalse(it.hasNext());
         mockServer.verify(mocks[0].getId());
     }
@@ -529,8 +529,8 @@ class HttpCatalogTest
 
         //@formatter:off
         TupleIterator it = function.execute(context, "http", List.of(ExpressionTestUtils.createStringExpression("http://localhost:" + mockServer.getPort() + "/api")), new FunctionData(0, List.of(
-                new Option(HttpCatalog.METHOD, methodExpression),
-                new Option(QueryFunction.BODY, bodyExpression),
+                new Option(HttpOptions.METHOD.getName(), methodExpression),
+                new Option(HttpOptions.BODY.getName(), bodyExpression),
                 new Option(QualifiedName.of(HttpCatalog.HEADER, "x-header"), x_headerExpression))
                 ));
         //@formatter:on
@@ -576,9 +576,9 @@ class HttpCatalogTest
         IExecutionContext context = TestUtils.mockExecutionContext("http", emptyMap(), 0, null);
         //@formatter:off
         TupleIterator it = function.execute(context, "http", List.of(createStringExpression("http://localhost:" + mockServer.getPort() + "/api")), new FunctionData(0, List.of(
-                new Option(HttpCatalog.METHOD, methodExpression),
+                new Option(HttpOptions.METHOD.getName(), methodExpression),
                 new Option(QualifiedName.of("jsonpath"), jsonpathExpression),
-                new Option(QueryFunction.BODY, bodyExpression),
+                new Option(HttpOptions.BODY.getName(), bodyExpression),
                 new Option(QualifiedName.of(HttpCatalog.HEADER, "x-header"), x_headerExpression))
                 ));
         //@formatter:on
@@ -743,7 +743,7 @@ class HttpCatalogTest
         IExecutionContext context = TestUtils.mockExecutionContext("http", emptyMap(), 0, null);
 
         DatasourceData data = new DatasourceData(0, emptyList(), emptyList(), Projection.ALL,
-                asList(new Option(HttpCatalog.METHOD, ExpressionTestUtils.createStringExpression("put")),
+                asList(new Option(HttpOptions.METHOD.getName(), ExpressionTestUtils.createStringExpression("put")),
                         new Option(QualifiedName.of(HttpCatalog.BODY_PATTERN), ExpressionTestUtils.createStringExpression(body)),
                         new Option(QualifiedName.of(HttpCatalog.HEADER, "x-header"), ExpressionTestUtils.createStringExpression("x-value"))));
         IDatasource dataSource = catalog.getScanDataSource(context.getSession(), "http", QualifiedName.of("http://localhost:" + mockServer.getPort()), data);
@@ -800,7 +800,8 @@ class HttpCatalogTest
                         .withHeader("Content-Type", "application/json"));
 
         IExecutionContext context = TestUtils.mockExecutionContext("http", emptyMap(), 0, null);
-        DatasourceData data = new DatasourceData(0, emptyList(), emptyList(), Projection.ALL, asList(new Option(HttpCatalog.TRUST_CERTIFICATE, ExpressionTestUtils.createBooleanExpression(true))));
+        DatasourceData data = new DatasourceData(0, emptyList(), emptyList(), Projection.ALL,
+                asList(new Option(HttpOptions.TRUST_CERTIFICATE.getName(), ExpressionTestUtils.createBooleanExpression(true))));
         IDatasource dataSource = catalog.getScanDataSource(context.getSession(), "http", QualifiedName.of("https://localhost:" + mockServer.getPort()), data);
 
         assertHelloWorld(dataSource.execute(context));
@@ -849,7 +850,7 @@ class HttpCatalogTest
         IExecutionContext context = TestUtils.mockExecutionContext("http", emptyMap(), 0, null);
 
         DatasourceData data = new DatasourceData(0, emptyList(), emptyList(), Projection.ALL,
-                asList(new Option(HttpCatalog.METHOD, ExpressionTestUtils.createStringExpression("patch")),
+                asList(new Option(HttpOptions.METHOD.getName(), ExpressionTestUtils.createStringExpression("patch")),
                         new Option(QualifiedName.of(HttpCatalog.BODY_PATTERN), ExpressionTestUtils.createStringExpression(body)),
                         new Option(QualifiedName.of(HttpCatalog.HEADER, "x-header"), ExpressionTestUtils.createStringExpression("x-value"))));
         IDatasource dataSource = catalog.getScanDataSource(context.getSession(), "http", QualifiedName.of("http://localhost:" + mockServer.getPort()), data);
@@ -882,10 +883,10 @@ class HttpCatalogTest
         IExecutionContext context = TestUtils.mockExecutionContext("http", emptyMap(), 0, null);
 
         DatasourceData data = new DatasourceData(0, emptyList(), emptyList(), Projection.ALL,
-                asList(new Option(HttpCatalog.METHOD, ExpressionTestUtils.createStringExpression("patch")),
+                asList(new Option(HttpOptions.METHOD.getName(), ExpressionTestUtils.createStringExpression("patch")),
                         new Option(QualifiedName.of(HttpCatalog.BODY_PATTERN), ExpressionTestUtils.createStringExpression(body)),
                         new Option(QualifiedName.of(HttpCatalog.HEADER, "x-header"), ExpressionTestUtils.createStringExpression("x-value")),
-                        new Option(HttpCatalog.FAIL_ON_NON_200, ExpressionTestUtils.createStringExpression("false"))));
+                        new Option(HttpOptions.FAIL_ON_NON_200.getName(), ExpressionTestUtils.createStringExpression("false"))));
         IDatasource dataSource = catalog.getScanDataSource(context.getSession(), "http", QualifiedName.of("http://localhost:" + mockServer.getPort()), data);
 
         TupleIterator it = dataSource.execute(context);
@@ -901,7 +902,7 @@ class HttpCatalogTest
         IExecutionContext context = TestUtils.mockExecutionContext("http", Map.of(), 0, null);
 
         DatasourceData data = new DatasourceData(0, emptyList(), emptyList(), Projection.ALL,
-                asList(new Option(HttpCatalog.METHOD, ExpressionTestUtils.createStringExpression("put")),
+                asList(new Option(HttpOptions.METHOD.getName(), ExpressionTestUtils.createStringExpression("put")),
                         new Option(QualifiedName.of(HttpCatalog.BODY_PATTERN), ExpressionTestUtils.createStringExpression(body)),
                         new Option(QualifiedName.of(HttpCatalog.HEADER, "Content-Type"), ExpressionTestUtils.createStringExpression("text/plain"))));
         IDatasource dataSource = catalog.getScanDataSource(context.getSession(), "http", QualifiedName.of("endpoint"), data);

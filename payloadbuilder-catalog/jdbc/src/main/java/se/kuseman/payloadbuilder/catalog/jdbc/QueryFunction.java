@@ -4,6 +4,8 @@ import static java.util.Collections.emptyList;
 
 import java.util.List;
 
+import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.TableFunctionInfo;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
 import se.kuseman.payloadbuilder.api.execution.TupleIterator;
@@ -22,6 +24,12 @@ class QueryFunction extends TableFunctionInfo
     {
         super("query");
         this.catalog = catalog;
+    }
+
+    @Override
+    public List<OptionInfo> getOptions(IExecutionContext context, String catalogAlias, List<IExpression> arguments, List<Option> options)
+    {
+        return JdbcOptions.QUERY_FUNCTION;
     }
 
     @Override
