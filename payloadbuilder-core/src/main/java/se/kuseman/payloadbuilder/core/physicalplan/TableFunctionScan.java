@@ -183,16 +183,7 @@ public class TableFunctionScan implements IPhysicalPlan
                                          + "Make sure to use the schema returned from TableFunctionInfo#getSchema during planning.");
             }
         }
-        else if (asteriskSchema
-                && vectorSchema.getSize() <= 0
-                && rowCount > 0)
-        {
-            throw new QueryException("Vector for function: '" + functionInfo.getName()
-                                     + "' returned an empty schema. Check implementation of Catalog: "
-                                     + catalogName
-                                     + System.lineSeparator()
-                                     + "Make sure to provide the actual runtime schema of the vector when using an asterisk schema.");
-        }
+        // NOTE! With an asterisk schema a vector without columns is valid, ie. openjson('{}') gives one row without columns
     }
 
     @Override

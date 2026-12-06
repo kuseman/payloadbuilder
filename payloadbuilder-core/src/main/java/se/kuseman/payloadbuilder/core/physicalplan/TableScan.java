@@ -176,16 +176,7 @@ public class TableScan implements IPhysicalPlan
                                          + "Make sure to use the schema returned from Catalog#getTableSchema during planning.");
             }
         }
-        else if (asteriskSchema
-                && vectorSchema.getSize() <= 0
-                && rowCount > 0)
-        {
-            throw new QueryException("Vector for table: '" + tableSource
-                                     + "' returned an empty schema. Check implementation of Catalog: "
-                                     + catalogName
-                                     + System.lineSeparator()
-                                     + "Make sure to provide the actual runtime schema of the vector when using an asterisk schema.");
-        }
+        // NOTE! With an asterisk schema a vector without columns is valid, ie. a schema less source with rows of empty objects
     }
 
     static boolean schemaEqualsRegardingTypeAndName(Schema expected, Schema actual)
