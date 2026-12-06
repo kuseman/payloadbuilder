@@ -48,7 +48,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("latest")));
+        opts.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("latest")));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals("latest", options.start());
@@ -59,7 +59,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.END, ExpressionTestUtils.createStringExpression("2024-01-01T00:00:00Z")));
+        opts.add(new Option(KafkaOptions.END.getName(), ExpressionTestUtils.createStringExpression("2024-01-01T00:00:00Z")));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals("2024-01-01T00:00:00Z", options.end());
@@ -70,7 +70,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.MODE, ExpressionTestUtils.createStringExpression("batch")));
+        opts.add(new Option(KafkaOptions.MODE.getName(), ExpressionTestUtils.createStringExpression("batch")));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals(ExecutionMode.BATCH, options.mode());
@@ -81,7 +81,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.MODE, ExpressionTestUtils.createStringExpression("stream")));
+        opts.add(new Option(KafkaOptions.MODE.getName(), ExpressionTestUtils.createStringExpression("stream")));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals(ExecutionMode.STREAM, options.mode());
@@ -92,7 +92,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("avro")));
+        opts.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("avro")));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals(Format.AVRO, options.format());
@@ -105,7 +105,7 @@ class KafkaOptionsTest
         for (String value : new String[] { "auto", "AUTO", "Auto" })
         {
             List<Option> opts = new ArrayList<>();
-            opts.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression(value)));
+            opts.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression(value)));
             assertEquals(Format.AUTO, KafkaOptions.from(context, opts)
                     .format());
         }
@@ -116,7 +116,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("json")));
+        opts.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("json")));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals(Format.JSON, options.format());
@@ -127,7 +127,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("raw")));
+        opts.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("raw")));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals(Format.RAW, options.format());
@@ -138,7 +138,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.ON_ERROR, ExpressionTestUtils.createStringExpression("skip")));
+        opts.add(new Option(KafkaOptions.ON_ERROR.getName(), ExpressionTestUtils.createStringExpression("skip")));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals(OnError.SKIP, options.onError());
@@ -149,7 +149,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.ON_ERROR, ExpressionTestUtils.createStringExpression("null")));
+        opts.add(new Option(KafkaOptions.ON_ERROR.getName(), ExpressionTestUtils.createStringExpression("null")));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals(OnError.NULL, options.onError());
@@ -160,7 +160,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.POLL_TIMEOUT, ExpressionTestUtils.createIntegerExpression(5000)));
+        opts.add(new Option(KafkaOptions.POLL_TIMEOUT.getName(), ExpressionTestUtils.createIntegerExpression(5000)));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals(5000, options.pollTimeoutMs());
@@ -171,8 +171,8 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.SORT_ORDER, ExpressionTestUtils.createStringExpression("newest")));
-        opts.add(new Option(KafkaOptions.TAIL_COUNT, ExpressionTestUtils.createIntegerExpression(1000)));
+        opts.add(new Option(KafkaOptions.SORT_ORDER.getName(), ExpressionTestUtils.createStringExpression("newest")));
+        opts.add(new Option(KafkaOptions.TAIL_COUNT.getName(), ExpressionTestUtils.createIntegerExpression(1000)));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals(SortOrder.NEWEST, options.sortOrder());
@@ -183,7 +183,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.SORT_ORDER, ExpressionTestUtils.createStringExpression("newest")));
+        opts.add(new Option(KafkaOptions.SORT_ORDER.getName(), ExpressionTestUtils.createStringExpression("newest")));
 
         assertThrows(IllegalArgumentException.class, () -> KafkaOptions.from(context, opts));
     }
@@ -193,7 +193,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.TAIL_COUNT, ExpressionTestUtils.createIntegerExpression(250)));
+        opts.add(new Option(KafkaOptions.TAIL_COUNT.getName(), ExpressionTestUtils.createIntegerExpression(250)));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals(250, options.tailCount());
@@ -204,7 +204,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.MODE, ExpressionTestUtils.createStringExpression("invalid")));
+        opts.add(new Option(KafkaOptions.MODE.getName(), ExpressionTestUtils.createStringExpression("invalid")));
 
         assertThrows(IllegalArgumentException.class, () -> KafkaOptions.from(context, opts));
     }
@@ -214,10 +214,10 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("invalid")));
+        opts.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("invalid")));
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> KafkaOptions.from(context, opts));
-        assertEquals("Invalid format: 'invalid'. Supported: auto, json, avro, raw", e.getMessage());
+        assertEquals("Invalid value for option format: 'invalid'. Valid values are: 'auto', 'json', 'avro', 'raw'", e.getMessage());
     }
 
     @Test
@@ -225,7 +225,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.SORT_ORDER, ExpressionTestUtils.createStringExpression("invalid")));
+        opts.add(new Option(KafkaOptions.SORT_ORDER.getName(), ExpressionTestUtils.createStringExpression("invalid")));
 
         assertThrows(IllegalArgumentException.class, () -> KafkaOptions.from(context, opts));
     }
@@ -235,7 +235,7 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.TAIL_COUNT, ExpressionTestUtils.createIntegerExpression(0)));
+        opts.add(new Option(KafkaOptions.TAIL_COUNT.getName(), ExpressionTestUtils.createIntegerExpression(0)));
 
         assertThrows(IllegalArgumentException.class, () -> KafkaOptions.from(context, opts));
     }
@@ -245,8 +245,8 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.MODE, ExpressionTestUtils.createStringExpression("stream")));
-        opts.add(new Option(KafkaOptions.SORT_ORDER, ExpressionTestUtils.createStringExpression("newest")));
+        opts.add(new Option(KafkaOptions.MODE.getName(), ExpressionTestUtils.createStringExpression("stream")));
+        opts.add(new Option(KafkaOptions.SORT_ORDER.getName(), ExpressionTestUtils.createStringExpression("newest")));
 
         assertThrows(IllegalArgumentException.class, () -> KafkaOptions.from(context, opts));
     }
@@ -256,14 +256,14 @@ class KafkaOptionsTest
     {
         IExecutionContext context = createContext();
         List<Option> opts = new ArrayList<>();
-        opts.add(new Option(KafkaOptions.START, ExpressionTestUtils.createStringExpression("group:analytics")));
-        opts.add(new Option(KafkaOptions.END, ExpressionTestUtils.createStringExpression("1000")));
-        opts.add(new Option(KafkaOptions.MODE, ExpressionTestUtils.createStringExpression("stream")));
-        opts.add(new Option(KafkaOptions.FORMAT, ExpressionTestUtils.createStringExpression("avro")));
-        opts.add(new Option(KafkaOptions.ON_ERROR, ExpressionTestUtils.createStringExpression("skip")));
-        opts.add(new Option(KafkaOptions.POLL_TIMEOUT, ExpressionTestUtils.createIntegerExpression(3000)));
-        opts.add(new Option(KafkaOptions.SORT_ORDER, ExpressionTestUtils.createStringExpression("oldest")));
-        opts.add(new Option(KafkaOptions.TAIL_COUNT, ExpressionTestUtils.createIntegerExpression(1234)));
+        opts.add(new Option(KafkaOptions.START.getName(), ExpressionTestUtils.createStringExpression("group:analytics")));
+        opts.add(new Option(KafkaOptions.END.getName(), ExpressionTestUtils.createStringExpression("1000")));
+        opts.add(new Option(KafkaOptions.MODE.getName(), ExpressionTestUtils.createStringExpression("stream")));
+        opts.add(new Option(KafkaOptions.FORMAT.getName(), ExpressionTestUtils.createStringExpression("avro")));
+        opts.add(new Option(KafkaOptions.ON_ERROR.getName(), ExpressionTestUtils.createStringExpression("skip")));
+        opts.add(new Option(KafkaOptions.POLL_TIMEOUT.getName(), ExpressionTestUtils.createIntegerExpression(3000)));
+        opts.add(new Option(KafkaOptions.SORT_ORDER.getName(), ExpressionTestUtils.createStringExpression("oldest")));
+        opts.add(new Option(KafkaOptions.TAIL_COUNT.getName(), ExpressionTestUtils.createIntegerExpression(1234)));
 
         KafkaOptions options = KafkaOptions.from(context, opts);
         assertEquals("group:analytics", options.start());

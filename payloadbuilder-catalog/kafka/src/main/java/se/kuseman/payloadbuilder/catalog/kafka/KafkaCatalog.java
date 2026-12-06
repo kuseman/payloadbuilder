@@ -9,6 +9,7 @@ import se.kuseman.payloadbuilder.api.catalog.DatasourceData;
 import se.kuseman.payloadbuilder.api.catalog.IDatasource;
 import se.kuseman.payloadbuilder.api.catalog.ISortItem;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
 import se.kuseman.payloadbuilder.api.catalog.TableSchema;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
@@ -35,6 +36,19 @@ public class KafkaCatalog extends Catalog
     public KafkaCatalog()
     {
         super(NAME);
+    }
+
+    @Override
+    public List<OptionInfo> getTableOptions(IExecutionContext context, String catalogAlias, QualifiedName table, List<Option> options)
+    {
+        // Only topics accepts options
+        if (table == null
+                || table.size() == 0
+                || TOPIC.equalsIgnoreCase(table.getFirst()))
+        {
+            return KafkaOptions.TOPIC_OPTIONS;
+        }
+        return List.of();
     }
 
     @Override

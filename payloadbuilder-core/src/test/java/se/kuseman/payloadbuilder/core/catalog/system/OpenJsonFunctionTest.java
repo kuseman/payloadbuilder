@@ -206,7 +206,7 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
     @Test
     void test_pointer_not_found()
     {
-        TupleIterator it = f.execute(context, "", asList(e("'[{ \"key\": 123 },{ \"key2\": 456},{}]'")), new FunctionData(0, List.of(new Option(OpenJsonFunction.JSONPATH, e("'/none'")))));
+        TupleIterator it = f.execute(context, "", asList(e("'[{ \"key\": 123 },{ \"key2\": 456},{}]'")), new FunctionData(0, List.of(new Option(OpenJsonFunction.JSONPATH.getName(), e("'/none'")))));
 
         assertFalse(it.hasNext());
         it.close();
@@ -216,7 +216,7 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
     void test_pointer_to_array()
     {
         TupleIterator it = f.execute(context, "", asList(e("'{\"rows\": [{ \"key\": 123 },{ \"key2\": 456},{}], \"otherData\": { \"key\":234 }}'")),
-                new FunctionData(0, List.of(new Option(OpenJsonFunction.JSONPATH, e("'/rows'")))));
+                new FunctionData(0, List.of(new Option(OpenJsonFunction.JSONPATH.getName(), e("'/rows'")))));
 
         int rowCount = 0;
         while (it.hasNext())
@@ -242,7 +242,7 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
     void test_pointer_to_object()
     {
         TupleIterator it = f.execute(context, "", asList(e("'{\"otherData\": { \"key\":234 }, \"row\": { \"key\": 123 }}'")),
-                new FunctionData(0, List.of(new Option(OpenJsonFunction.JSONPATH, e("'/row'")))));
+                new FunctionData(0, List.of(new Option(OpenJsonFunction.JSONPATH.getName(), e("'/row'")))));
 
         int rowCount = 0;
         while (it.hasNext())
@@ -266,7 +266,8 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
     @Test
     void test_pointer_to_empty_object()
     {
-        TupleIterator it = f.execute(context, "", asList(e("'{\"otherData\": { \"key\":234 }, \"row\": {}}'")), new FunctionData(0, List.of(new Option(OpenJsonFunction.JSONPATH, e("'/row'")))));
+        TupleIterator it = f.execute(context, "", asList(e("'{\"otherData\": { \"key\":234 }, \"row\": {}}'")),
+                new FunctionData(0, List.of(new Option(OpenJsonFunction.JSONPATH.getName(), e("'/row'")))));
 
         int rowCount = 0;
         while (it.hasNext())
@@ -283,7 +284,8 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
     @Test
     void test_pointer_to_empty_array()
     {
-        TupleIterator it = f.execute(context, "", asList(e("'{\"otherData\": { \"key\":234 }, \"rows\": []}'")), new FunctionData(0, List.of(new Option(OpenJsonFunction.JSONPATH, e("'/rows'")))));
+        TupleIterator it = f.execute(context, "", asList(e("'{\"otherData\": { \"key\":234 }, \"rows\": []}'")),
+                new FunctionData(0, List.of(new Option(OpenJsonFunction.JSONPATH.getName(), e("'/rows'")))));
 
         assertFalse(it.hasNext());
         assertFalse(it.hasNext());
@@ -422,7 +424,7 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
     void test_pointer_to_object_with_following_siblings()
     {
         // Regression: the fields after the target object was returned as an extra row
-        List<TupleVector> result = run("{ \"o\": { \"a\": 1 }, \"s\": { \"x\": 2 }, \"t\": 3 }", new Option(OpenJsonFunction.JSONPATH, e("'/o'")));
+        List<TupleVector> result = run("{ \"o\": { \"a\": 1 }, \"s\": { \"x\": 2 }, \"t\": 3 }", new Option(OpenJsonFunction.JSONPATH.getName(), e("'/o'")));
 
         //@formatter:off
         assertEquals(1, result.size());
@@ -433,7 +435,7 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
         //@formatter:on
 
         // Same with a nested pointer
-        result = run("{ \"p\": { \"o\": { \"a\": 1 }, \"s\": { \"x\": 2 } }, \"t\": { \"a\": 3 } }", new Option(OpenJsonFunction.JSONPATH, e("'/p/o'")));
+        result = run("{ \"p\": { \"o\": { \"a\": 1 }, \"s\": { \"x\": 2 } }, \"t\": { \"a\": 3 } }", new Option(OpenJsonFunction.JSONPATH.getName(), e("'/p/o'")));
 
         //@formatter:off
         assertEquals(1, result.size());
@@ -464,7 +466,7 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
     {
         // Sibling field after the target must not be included
         List<TupleVector> result = run("{ \"meta\": 1, \"orders\": { \"1000-01\": { \"a\": 1 }, \"1000-02\": { \"a\": 2 } }, \"other\": { \"x\": { \"a\": 3 } } }",
-                new Option(OpenJsonFunction.JSONPATH, e("'/orders'")), unpivot("entries"));
+                new Option(OpenJsonFunction.JSONPATH.getName(), e("'/orders'")), unpivot("entries"));
 
         //@formatter:off
         assertEquals(1, result.size());
@@ -531,7 +533,7 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
         //@formatter:on
 
         // Renaming the key column shows both
-        result = run("{ \"k1\": { \"key\": 1, \"a\": 2 } }", unpivot("entries"), new Option(OpenJsonFunction.UNPIVOTKEY, e("'orderNo'")));
+        result = run("{ \"k1\": { \"key\": 1, \"a\": 2 } }", unpivot("entries"), new Option(OpenJsonFunction.UNPIVOTKEY.getName(), e("'orderNo'")));
 
         //@formatter:off
         assertEquals(1, result.size());
@@ -595,7 +597,7 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
     void test_unpivot_empty_object()
     {
         assertEquals(List.of(), run("{}", unpivot("entries")));
-        assertEquals(List.of(), run("{ \"rows\": {} }", new Option(OpenJsonFunction.JSONPATH, e("'/rows'")), unpivot("values")));
+        assertEquals(List.of(), run("{ \"rows\": {} }", new Option(OpenJsonFunction.JSONPATH.getName(), e("'/rows'")), unpivot("values")));
     }
 
     @Test
@@ -603,7 +605,7 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
     {
         List<TupleVector> result = run(
                 "{ \"before\": { \"x\": 1 }, \"o\": { \"k1\": { \"a\": [1, { \"n\": 2 }] }, \"k2\": null, \"k3\": { \"a\": { \"b\": [] } } }, \"after\": { \"y\": { \"a\": 9 } } }",
-                new Option(OpenJsonFunction.JSONPATH, e("'/o'")), unpivot("keyvalue"), new Option(IExecutionContext.BATCH_SIZE, intLit(1)));
+                new Option(OpenJsonFunction.JSONPATH.getName(), e("'/o'")), unpivot("keyvalue"), new Option(IExecutionContext.BATCH_SIZE, intLit(1)));
 
         //@formatter:off
         assertEquals(3, result.size());
@@ -679,15 +681,15 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
         assertTrue(e.getMessage()
                 .contains("Valid values are: 'values', 'entries', 'keyvalue'"), e.getMessage());
 
-        e = assertThrows(IllegalArgumentException.class, () -> run("{}", new Option(OpenJsonFunction.UNPIVOTKEY, e("'k'"))));
+        e = assertThrows(IllegalArgumentException.class, () -> run("{}", new Option(OpenJsonFunction.UNPIVOTKEY.getName(), e("'k'"))));
         assertTrue(e.getMessage()
                 .contains("requires option unpivot"), e.getMessage());
 
-        e = assertThrows(IllegalArgumentException.class, () -> run("{}", unpivot("values"), new Option(OpenJsonFunction.UNPIVOTKEY, e("'k'"))));
+        e = assertThrows(IllegalArgumentException.class, () -> run("{}", unpivot("values"), new Option(OpenJsonFunction.UNPIVOTKEY.getName(), e("'k'"))));
         assertTrue(e.getMessage()
                 .contains("requires option unpivot"), e.getMessage());
 
-        e = assertThrows(IllegalArgumentException.class, () -> run("{}", unpivot("keyvalue"), new Option(OpenJsonFunction.UNPIVOTKEY, e("'value'"))));
+        e = assertThrows(IllegalArgumentException.class, () -> run("{}", unpivot("keyvalue"), new Option(OpenJsonFunction.UNPIVOTKEY.getName(), e("'value'"))));
         assertTrue(e.getMessage()
                 .contains("collides with the Value column"), e.getMessage());
 
@@ -699,7 +701,7 @@ class OpenJsonFunctionTest extends APhysicalPlanTest
 
     private Option unpivot(String style)
     {
-        return new Option(OpenJsonFunction.UNPIVOT, e("'" + style + "'"));
+        return new Option(OpenJsonFunction.UNPIVOT.getName(), e("'" + style + "'"));
     }
 
     private List<TupleVector> run(String json, Option... options)

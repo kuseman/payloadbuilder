@@ -192,7 +192,7 @@ class OpenCsvFunctionTest extends APhysicalPlanTest
                 123;1230
                 1230;4560
                 '
-                """)), new FunctionData(0, List.of(new Option(OpenCsvFunction.COLUMN_SEPARATOR, e("';'")))));
+                """)), new FunctionData(0, List.of(new Option(OpenCsvFunction.COLUMN_SEPARATOR.getName(), e("';'")))));
 
         int rowCount = 0;
         while (it.hasNext())
@@ -219,7 +219,8 @@ class OpenCsvFunctionTest extends APhysicalPlanTest
     @Test
     void test_column_separator_headers()
     {
-        FunctionData functionData = new FunctionData(0, List.of(new Option(OpenCsvFunction.COLUMN_HEADERS, e("'key;key2'")), new Option(OpenCsvFunction.COLUMN_SEPARATOR, e("';'"))));
+        FunctionData functionData = new FunctionData(0,
+                List.of(new Option(OpenCsvFunction.COLUMN_HEADERS.getName(), e("'key;key2'")), new Option(OpenCsvFunction.COLUMN_SEPARATOR.getName(), e("';'"))));
         assertEquals(Schema.of(Column.of("key", Type.String), Column.of("key2", Type.String)), f.getSchema(context, "", List.of(), functionData.getOptions()));
         assertEquals(Schema.EMPTY, f.getSchema(context, "", List.of(), emptyList()));
 

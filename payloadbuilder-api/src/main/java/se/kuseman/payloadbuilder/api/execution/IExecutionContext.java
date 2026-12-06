@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import se.kuseman.payloadbuilder.api.QualifiedName;
+import se.kuseman.payloadbuilder.api.catalog.IDomainValue;
 import se.kuseman.payloadbuilder.api.catalog.Option;
 import se.kuseman.payloadbuilder.api.execution.vector.IVectorFactory;
 import se.kuseman.payloadbuilder.api.expression.IExpressionFactory;
@@ -69,7 +70,7 @@ public interface IExecutionContext
     }
 
     /** Vector writer format. */
-    enum VectorWriterFormat
+    enum VectorWriterFormat implements IDomainValue
     {
         CSV,
         JSON,

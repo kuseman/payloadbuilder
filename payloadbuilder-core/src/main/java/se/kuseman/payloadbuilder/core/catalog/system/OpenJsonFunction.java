@@ -16,12 +16,15 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.core.JsonToken;
 
-import se.kuseman.payloadbuilder.api.QualifiedName;
 import se.kuseman.payloadbuilder.api.catalog.Column;
 import se.kuseman.payloadbuilder.api.catalog.Column.Type;
+import se.kuseman.payloadbuilder.api.catalog.IDomainValue;
+import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.ResolvedType;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
 import se.kuseman.payloadbuilder.api.catalog.TableFunctionInfo;
+import se.kuseman.payloadbuilder.api.catalog.ValueDomain;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
 import se.kuseman.payloadbuilder.api.execution.ObjectTupleVector;
 import se.kuseman.payloadbuilder.api.execution.TupleIterator;
@@ -32,42 +35,44 @@ import se.kuseman.payloadbuilder.api.expression.IExpression;
 /** TVF for opening a json argument and transform into a {@link TupleIterator} */
 class OpenJsonFunction extends TableFunctionInfo
 {
-    static final QualifiedName JSONPATH = QualifiedName.of("jsonpath");
-    static final QualifiedName UNPIVOT = QualifiedName.of("unpivot");
-    static final QualifiedName UNPIVOTKEY = QualifiedName.of("unpivotkey");
     static final String DEFAULT_KEY_COLUMN = "Key";
     static final String VALUE_COLUMN = "Value";
 
     /** Unpivot styles. Turns each field of the target object (or item of the target array) into a row */
-    enum Unpivot
+    enum Unpivot implements IDomainValue
     {
-        /** Only the values are returned. Object values are expanded into columns. */
-        VALUES(false),
-        /** Key column followed by the values. Object values are expanded into columns. */
-        ENTRIES(true),
-        /** Key column and a Value column with the value kept as a single cell. */
-        KEYVALUE(true);
+        VALUES(false, "One row per value. Object values are expanded into columns. The keys are dropped. Same result as if the object was an array of its values."),
+        ENTRIES(true, "Like `values` but with a key column first."),
+        KEYVALUE(true, "Two columns, the key column and *Value*, where *Value* is the whole value in one cell (like MSSQL `OPENJSON` without a `WITH` clause).");
 
         private final boolean includeKey;
+        private final String description;
 
-        Unpivot(boolean includeKey)
+        Unpivot(boolean includeKey, String description)
         {
             this.includeKey = includeKey;
+            this.description = description;
         }
 
-        static Unpivot from(String value)
+        @Override
+        public String getDomainDescription()
         {
-            for (Unpivot u : values())
-            {
-                if (u.name()
-                        .equalsIgnoreCase(value))
-                {
-                    return u;
-                }
-            }
-            throw new IllegalArgumentException("Invalid value for option " + UNPIVOT + ": '" + value + "'. Valid values are: 'values', 'entries', 'keyvalue'");
+            return description;
         }
     }
+
+    static final OptionInfo JSONPATH = OptionInfo.of("jsonPath", ValueDomain.of(ResolvedType.STRING, "A slash delimited path, for example `'/path/to/rows'`."),
+            "A path (slash delimited) in the json from where to build rows. Note! This is NOT regular JsonPath but rather a very primitive variant that digs down through JSON objects until "
+                                                                                                                                                                + "destination is found.");
+    static final OptionInfo UNPIVOT = OptionInfo.of(
+            "unpivot", ValueDomain.of(Unpivot.class),
+            "Turns each field of the target JSON Object into a row. Useful when the object's keys are data (ids, order numbers, dates) rather than field names, "
+                                                      + "which otherwise results in one wide row with one column per key. Applies to the object at the root, or at *jsonPath* when set. When the "
+                                                      + "target is a JSON Array the key is the item's 0-based index.");
+    static final OptionInfo UNPIVOTKEY = OptionInfo
+            .of("unpivotKey", ValueDomain.of(ResolvedType.STRING, "Name of the key column."), "Name of the key column. Only allowed with *unpivot* `entries` or `keyvalue`, and cannot be *Value*.")
+            .withDefaultValue("'" + DEFAULT_KEY_COLUMN + "'");
+    private static final List<OptionInfo> OPTIONS = List.of(JSONPATH, UNPIVOT, UNPIVOTKEY, OptionInfo.BATCH_SIZE);
 
     public OpenJsonFunction()
     {
@@ -78,6 +83,12 @@ class OpenJsonFunction extends TableFunctionInfo
     public Arity arity()
     {
         return Arity.ONE;
+    }
+
+    @Override
+    public List<OptionInfo> getOptions(IExecutionContext context, String catalogAlias, List<IExpression> arguments, List<Option> options)
+    {
+        return OPTIONS;
     }
 
     private Pair<Closeable, JsonParser> getParser(ValueVector value) throws IOException
@@ -107,37 +118,38 @@ class OpenJsonFunction extends TableFunctionInfo
         final ValueVector value = arguments.get(0)
                 .eval(context);
 
-        ValueVector option = context.getOption(JSONPATH, data.getOptions());
-        JsonPointer pathPointer = option != null
-                && !option.isNull(0)
-                        ? JsonPointer.compile(option.getString(0)
-                                .toString())
-                        : null;
+        String jsonPath = JSONPATH.evalString(context, data.getOptions());
+        JsonPointer pathPointer = jsonPath != null ? JsonPointer.compile(jsonPath)
+                : null;
 
         int batchSize = context.getBatchSize(data.getOptions());
 
-        option = context.getOption(UNPIVOT, data.getOptions());
-        Unpivot unpivot = option != null
-                && !option.isNull(0) ? Unpivot.from(option.valueAsString(0))
-                        : null;
+        Unpivot unpivot = UNPIVOT.evalEnum(context, data.getOptions(), Unpivot.class);
 
-        option = context.getOption(UNPIVOTKEY, data.getOptions());
-        String keyColumn = DEFAULT_KEY_COLUMN;
-        if (option != null
-                && !option.isNull(0))
+        String keyColumn = UNPIVOTKEY.evalString(context, data.getOptions());
+        if (keyColumn != null)
         {
             if (unpivot == null
                     || !unpivot.includeKey)
             {
-                throw new IllegalArgumentException("Option " + UNPIVOTKEY + " requires option " + UNPIVOT + " to be 'entries' or 'keyvalue'");
+                throw new IllegalArgumentException("Option " + UNPIVOTKEY.getName()
+                        .toDotDelimited()
+                                                   + " requires option "
+                                                   + UNPIVOT.getName()
+                                                           .toDotDelimited()
+                                                   + " to be 'entries' or 'keyvalue'");
             }
-            keyColumn = option.valueAsString(0);
+        }
+        else
+        {
+            keyColumn = DEFAULT_KEY_COLUMN;
         }
         if (unpivot != null
                 && unpivot.includeKey
                 && VALUE_COLUMN.equalsIgnoreCase(keyColumn))
         {
-            throw new IllegalArgumentException("Option " + UNPIVOTKEY + " cannot be '" + keyColumn + "' since it collides with the " + VALUE_COLUMN + " column");
+            throw new IllegalArgumentException("Option " + UNPIVOTKEY.getName()
+                    .toDotDelimited() + " cannot be '" + keyColumn + "' since it collides with the " + VALUE_COLUMN + " column");
         }
 
         // Options are validated before this so faulty options are reported regardless of input

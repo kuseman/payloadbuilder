@@ -23,13 +23,14 @@ import com.fasterxml.jackson.dataformat.csv.CsvParser;
 import com.fasterxml.jackson.dataformat.csv.CsvSchema;
 import com.fasterxml.jackson.dataformat.csv.CsvSchema.Builder;
 
-import se.kuseman.payloadbuilder.api.QualifiedName;
 import se.kuseman.payloadbuilder.api.catalog.Column;
 import se.kuseman.payloadbuilder.api.catalog.Column.Type;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.ResolvedType;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
 import se.kuseman.payloadbuilder.api.catalog.TableFunctionInfo;
+import se.kuseman.payloadbuilder.api.catalog.ValueDomain;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
 import se.kuseman.payloadbuilder.api.execution.NodeData;
 import se.kuseman.payloadbuilder.api.execution.TupleIterator;
@@ -43,8 +44,12 @@ import se.kuseman.payloadbuilder.api.expression.IExpression;
 class OpenCsvFunction extends TableFunctionInfo
 {
     private static final CsvMapper MAPPER = new CsvMapper();
-    static final QualifiedName COLUMN_SEPARATOR = QualifiedName.of("columnSeparator");
-    static final QualifiedName COLUMN_HEADERS = QualifiedName.of("columnHeaders");
+    static final OptionInfo COLUMN_SEPARATOR = OptionInfo
+            .of("columnSeparator", ValueDomain.of(ResolvedType.STRING, "A single character, for example `';'`."), "A character that acts as the column separator for headers and rows.")
+            .withDefaultValue("','");
+    static final OptionInfo COLUMN_HEADERS = OptionInfo.of("columnHeaders", ValueDomain.of(ResolvedType.STRING, "Header names separated by *columnSeparator*, for example `'col1,col2'`."),
+            "A character separated string with headers, used instead of a header row. Note! Should use the same separator as the *columnSeparator* option.");
+    private static final List<OptionInfo> OPTIONS = List.of(COLUMN_SEPARATOR, COLUMN_HEADERS, OptionInfo.BATCH_SIZE);
 
     public OpenCsvFunction()
     {
@@ -55,6 +60,12 @@ class OpenCsvFunction extends TableFunctionInfo
     public Arity arity()
     {
         return Arity.ONE;
+    }
+
+    @Override
+    public List<OptionInfo> getOptions(IExecutionContext context, String catalogAlias, List<IExpression> arguments, List<Option> options)
+    {
+        return OPTIONS;
     }
 
     @Override
@@ -89,18 +100,11 @@ class OpenCsvFunction extends TableFunctionInfo
 
     private CsvSchema getCsvSchema(IExecutionContext context, List<Option> options)
     {
-        ValueVector vv = context.getOption(COLUMN_SEPARATOR, options);
-        char columnSeparator = vv == null
-                || vv.isNull(0) ? CsvSchema.DEFAULT_COLUMN_SEPARATOR
-                        : vv.getString(0)
-                                .toString()
-                                .charAt(0);
+        String separator = COLUMN_SEPARATOR.evalString(context, options);
+        char columnSeparator = separator == null ? CsvSchema.DEFAULT_COLUMN_SEPARATOR
+                : separator.charAt(0);
 
-        vv = context.getOption(COLUMN_HEADERS, options);
-        String columnHeaders = vv == null
-                || vv.isNull(0) ? null
-                        : vv.getString(0)
-                                .toString();
+        String columnHeaders = COLUMN_HEADERS.evalString(context, options);
 
         CsvSchema headerSchema;
 

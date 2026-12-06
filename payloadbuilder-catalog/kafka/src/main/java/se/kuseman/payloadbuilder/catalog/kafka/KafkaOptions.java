@@ -1,36 +1,54 @@
 package se.kuseman.payloadbuilder.catalog.kafka;
 
 import java.util.List;
+import java.util.Objects;
 
-import se.kuseman.payloadbuilder.api.QualifiedName;
+import se.kuseman.payloadbuilder.api.catalog.DomainValue;
+import se.kuseman.payloadbuilder.api.catalog.IDomainValue;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
+import se.kuseman.payloadbuilder.api.catalog.ResolvedType;
+import se.kuseman.payloadbuilder.api.catalog.ValueDomain;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
-import se.kuseman.payloadbuilder.api.execution.ValueVector;
 
 /** Parses and holds WITH clause options for Kafka queries */
 record KafkaOptions(String start, String end, ExecutionMode mode, Format format, OnError onError, int pollTimeoutMs, int batchSize, SortOrder sortOrder, int tailCount)
 {
 
-    static final QualifiedName START = QualifiedName.of("start");
-    static final QualifiedName END = QualifiedName.of("end");
-    static final QualifiedName MODE = QualifiedName.of("mode");
-    static final QualifiedName FORMAT = QualifiedName.of("format");
-    static final QualifiedName ON_ERROR = QualifiedName.of("on_error");
-    static final QualifiedName POLL_TIMEOUT = QualifiedName.of("poll_timeout");
-    static final QualifiedName SORT_ORDER = QualifiedName.of("sort_order");
-    static final QualifiedName TAIL_COUNT = QualifiedName.of("tail_count");
-
     private static final String DEFAULT_START = "earliest";
     private static final String DEFAULT_END = "latest";
     private static final int DEFAULT_POLL_TIMEOUT_MS = 1000;
 
+    static final OptionInfo START = OptionInfo.of("start", ValueDomain.of(ResolvedType.STRING, "`'earliest'`, `'latest'`, a numeric offset or an ISO-8601 timestamp.")
+            .withSuggestions(DomainValue.of("earliest", "The first record of each partition."), DomainValue.of("latest", "The current end of each partition.")), "Start position of the read.")
+            .withDefaultValue("'" + DEFAULT_START + "'");
+    static final OptionInfo END = OptionInfo.of("end", ValueDomain.of(ResolvedType.STRING, "`'latest'`, a numeric offset or an ISO-8601 timestamp.")
+            .withSuggestions(DomainValue.of("latest", "The current end of each partition.")),
+            "End position of the read. In batch mode a resolved end position beyond the partition's current high watermark is clamped to that high watermark.")
+            .withDefaultValue("'" + DEFAULT_END + "'");
+    static final OptionInfo MODE = OptionInfo.of("mode", ValueDomain.of(ExecutionMode.class), "Execution mode.")
+            .withDefaultValue("'batch'");
+    static final OptionInfo FORMAT = OptionInfo.of("format", ValueDomain.of(Format.class), "Value deserialization format.")
+            .withDefaultValue("'auto'");
+    static final OptionInfo ON_ERROR = OptionInfo.of("on_error", ValueDomain.of(OnError.class), "Deserialization error handling.")
+            .withDefaultValue("'fail'");
+    static final OptionInfo POLL_TIMEOUT = OptionInfo.of("poll_timeout", ValueDomain.of(ResolvedType.INT, "Milliseconds."), "Kafka poll timeout in milliseconds.")
+            .withDefaultValue(String.valueOf(DEFAULT_POLL_TIMEOUT_MS));
+    static final OptionInfo SORT_ORDER = OptionInfo.of("sort_order", ValueDomain.of(SortOrder.class), "Read order. `newest` is not supported in stream mode.")
+            .withDefaultValue("'oldest'");
+    static final OptionInfo TAIL_COUNT = OptionInfo.of("tail_count", ValueDomain.of(ResolvedType.INT, "Number of records, must be > 0."),
+            "Number of the latest records to scan per partition. Required for `sort_order = 'newest'`, there is no default since it depends on topic size and partition count.");
+
+    /** Options of a topic table source */
+    static final List<OptionInfo> TOPIC_OPTIONS = List.of(START, END, MODE, FORMAT, ON_ERROR, POLL_TIMEOUT, OptionInfo.BATCH_SIZE, SORT_ORDER, TAIL_COUNT);
+
     /** Parse options from WITH clause */
     static KafkaOptions from(IExecutionContext context, List<Option> options)
     {
-        ExecutionMode mode = parseMode(getStringOption(context, options, MODE, "batch"));
-        int batchSize = getIntOption(context, options, IExecutionContext.BATCH_SIZE, IExecutionContext.DEFAULT_BATCH_SIZE);
-        SortOrder sortOrder = parseSortOrder(getStringOption(context, options, SORT_ORDER, "oldest"));
-        Integer explicitTailCount = getOptionalIntOption(context, options, TAIL_COUNT);
+        ExecutionMode mode = Objects.requireNonNullElse(MODE.evalEnum(context, options, ExecutionMode.class), ExecutionMode.BATCH);
+        int batchSize = Objects.requireNonNullElse(OptionInfo.BATCH_SIZE.evalInt(context, options), IExecutionContext.DEFAULT_BATCH_SIZE);
+        SortOrder sortOrder = Objects.requireNonNullElse(SORT_ORDER.evalEnum(context, options, SortOrder.class), SortOrder.OLDEST);
+        Integer explicitTailCount = TAIL_COUNT.evalInt(context, options);
 
         // batch_size and tail_count are unrelated concepts (internal chunk size vs. how far back to read), so
         // silently reusing batch_size as a tail_count default is a footgun: sort_order='newest' would quietly cap
@@ -56,139 +74,96 @@ record KafkaOptions(String start, String end, ExecutionMode mode, Format format,
             throw new IllegalArgumentException("sort_order='newest' is not supported in stream mode");
         }
 
-        String start = getStringOption(context, options, START, DEFAULT_START);
-        String end = getStringOption(context, options, END, DEFAULT_END);
-        Format format = parseFormat(getStringOption(context, options, FORMAT, "auto"));
-        OnError onError = parseOnError(getStringOption(context, options, ON_ERROR, "fail"));
-        int pollTimeoutMs = getIntOption(context, options, POLL_TIMEOUT, DEFAULT_POLL_TIMEOUT_MS);
+        String start = Objects.requireNonNullElse(START.evalString(context, options), DEFAULT_START);
+        String end = Objects.requireNonNullElse(END.evalString(context, options), DEFAULT_END);
+        Format format = Objects.requireNonNullElse(FORMAT.evalEnum(context, options, Format.class), Format.AUTO);
+        OnError onError = Objects.requireNonNullElse(ON_ERROR.evalEnum(context, options, OnError.class), OnError.FAIL);
+        int pollTimeoutMs = Objects.requireNonNullElse(POLL_TIMEOUT.evalInt(context, options), DEFAULT_POLL_TIMEOUT_MS);
 
         return new KafkaOptions(start, end, mode, format, onError, pollTimeoutMs, batchSize, sortOrder, tailCount);
     }
 
-    private static ValueVector evalOption(IExecutionContext context, List<Option> options, QualifiedName name)
-    {
-        for (Option option : options)
-        {
-            if (option.getOption()
-                    .equalsIgnoreCase(name))
-            {
-                return option.getValueExpression()
-                        .eval(context);
-            }
-        }
-        return null;
-    }
-
-    private static String getStringOption(IExecutionContext context, List<Option> options, QualifiedName name, String defaultValue)
-    {
-        ValueVector v = evalOption(context, options, name);
-        if (v != null
-                && !v.isNull(0))
-        {
-            return v.valueAsString(0);
-        }
-        return defaultValue;
-    }
-
-    private static int getIntOption(IExecutionContext context, List<Option> options, QualifiedName name, int defaultValue)
-    {
-        ValueVector v = evalOption(context, options, name);
-        if (v != null
-                && !v.isNull(0))
-        {
-            return v.getInt(0);
-        }
-        return defaultValue;
-    }
-
-    private static Integer getOptionalIntOption(IExecutionContext context, List<Option> options, QualifiedName name)
-    {
-        ValueVector v = evalOption(context, options, name);
-        if (v != null
-                && !v.isNull(0))
-        {
-            return v.getInt(0);
-        }
-        return null;
-    }
-
-    private static ExecutionMode parseMode(String value)
-    {
-        try
-        {
-            return ExecutionMode.valueOf(value.toUpperCase());
-        }
-        catch (IllegalArgumentException e)
-        {
-            throw new IllegalArgumentException("Invalid mode: '" + value + "'. Supported: batch, stream");
-        }
-    }
-
-    private static Format parseFormat(String value)
-    {
-        try
-        {
-            return Format.valueOf(value.toUpperCase());
-        }
-        catch (IllegalArgumentException e)
-        {
-            throw new IllegalArgumentException("Invalid format: '" + value + "'. Supported: auto, json, avro, raw");
-        }
-    }
-
-    private static OnError parseOnError(String value)
-    {
-        try
-        {
-            return OnError.valueOf(value.toUpperCase());
-        }
-        catch (IllegalArgumentException e)
-        {
-            throw new IllegalArgumentException("Invalid on_error: '" + value + "'. Supported: fail, skip, null");
-        }
-    }
-
-    private static SortOrder parseSortOrder(String value)
-    {
-        try
-        {
-            return SortOrder.valueOf(value.toUpperCase());
-        }
-        catch (IllegalArgumentException e)
-        {
-            throw new IllegalArgumentException("Invalid sort_order: '" + value + "'. Supported: oldest, newest");
-        }
-    }
-
     /** Execution mode */
-    enum ExecutionMode
+    enum ExecutionMode implements IDomainValue
     {
-        BATCH,
-        STREAM
+        BATCH("Bounded read that terminates."),
+        STREAM("Continuous read that never terminates.");
+
+        private final String description;
+
+        ExecutionMode(String description)
+        {
+            this.description = description;
+        }
+
+        @Override
+        public String getDomainDescription()
+        {
+            return description;
+        }
     }
 
     /** Value deserialization format */
-    enum Format
+    enum Format implements IDomainValue
     {
         /** Detect per value: schema-registry wire format, JSON or text */
-        AUTO,
-        JSON,
-        AVRO,
-        RAW
+        AUTO("Detect per value: schema registry wire format, JSON or text."),
+        JSON("JSON values."),
+        AVRO("Avro values, requires a schema registry."),
+        RAW("The raw bytes.");
+
+        private final String description;
+
+        Format(String description)
+        {
+            this.description = description;
+        }
+
+        @Override
+        public String getDomainDescription()
+        {
+            return description;
+        }
     }
 
     /** Error handling strategy for deserialization errors */
-    enum OnError
+    enum OnError implements IDomainValue
     {
-        FAIL,
-        SKIP,
-        NULL
+        FAIL("Fail the query."),
+        SKIP("Skip the record."),
+        NULL("Return null for the value.");
+
+        private final String description;
+
+        OnError(String description)
+        {
+            this.description = description;
+        }
+
+        @Override
+        public String getDomainDescription()
+        {
+            return description;
+        }
     }
 
     /** Read order strategy */
-    enum SortOrder
+    enum SortOrder implements IDomainValue
     {
-        OLDEST,
-        NEWEST
+        OLDEST("Oldest records first."),
+        NEWEST("Newest records first, reading the last *tail_count* records per partition. Batch mode only.");
+
+        private final String description;
+
+        SortOrder(String description)
+        {
+            this.description = description;
+        }
+
+        @Override
+        public String getDomainDescription()
+        {
+            return description;
+        }
     }
 }

@@ -167,8 +167,7 @@ class HttpDataSource implements IDatasource
         for (Option option : options)
         {
             QualifiedName name = option.getOption();
-            if (name.size() == 2
-                    && HttpCatalog.HEADER.equalsIgnoreCase(name.getFirst()))
+            if (HttpOptions.HEADER.matches(name))
             {
                 String value = option.getValueExpression()
                         .eval(context)
@@ -176,7 +175,7 @@ class HttpDataSource implements IDatasource
                 headers.add(new BasicHeader(name.getParts()
                         .get(1), value));
             }
-            else if (HttpCatalog.METHOD.equalsIgnoreCase(name))
+            else if (HttpOptions.METHOD.matches(name))
             {
                 String value = option.getValueExpression()
                         .eval(context)
@@ -195,36 +194,32 @@ class HttpDataSource implements IDatasource
     static TupleIterator createIterator(HttpClientProvider httpClientProvider, String catalogAlias, HttpUriRequestBase request, List<IResponseTransformer> responseTransformers,
             IExecutionContext context, List<Option> options)
     {
-        ValueVector vv = context.getOption(QualifiedName.of(HttpCatalog.FAIL_ON_NON_200), options);
-        boolean failOnNon200 = vv == null
-                || vv.isNull(0) ? true
-                        : vv.getBoolean(0);
+        boolean failOnNon200 = !Boolean.FALSE.equals(HttpOptions.FAIL_ON_NON_200.evalBoolean(context, options));
 
-        vv = context.getOption(HttpCatalog.TRUST_CERTIFICATE, options);
-        if (vv == null
-                || vv.isNull(0))
+        Boolean trustCertificateOption = HttpOptions.TRUST_CERTIFICATE.evalBoolean(context, options);
+        boolean trustCertificate;
+        if (trustCertificateOption != null)
         {
-            vv = context.getSession()
-                    .getCatalogProperty(catalogAlias, HttpCatalog.TRUST_CERTIFICATE_KEY);
+            trustCertificate = trustCertificateOption;
         }
-        boolean trustCertificate = vv == null
-                || vv.isNull(0) ? false
-                        : vv.getBoolean(0);
+        else
+        {
+            ValueVector vv = context.getSession()
+                    .getCatalogProperty(catalogAlias, HttpCatalog.TRUST_CERTIFICATE_KEY);
+            trustCertificate = vv == null
+                    || vv.isNull(0) ? false
+                            : vv.getBoolean(0);
+        }
 
-        vv = context.getOption(QualifiedName.of(HttpCatalog.CONNECT_TIMEOUT), options);
-        int connectTimeout = vv == null
-                || vv.isNull(0) ? HttpCatalog.DEFAULT_CONNECT_TIMEOUT
-                        : vv.getInt(0);
+        Integer connectTimeoutOption = HttpOptions.CONNECT_TIMEOUT.evalInt(context, options);
+        int connectTimeout = connectTimeoutOption == null ? HttpCatalog.DEFAULT_CONNECT_TIMEOUT
+                : connectTimeoutOption;
 
-        vv = context.getOption(QualifiedName.of(HttpCatalog.RECEIVE_TIMEOUT), options);
-        int receiveTimeout = vv == null
-                || vv.isNull(0) ? HttpCatalog.DEFAULT_RECIEVE_TIMEOUT
-                        : vv.getInt(0);
+        Integer receiveTimeoutOption = HttpOptions.RECEIVE_TIMEOUT.evalInt(context, options);
+        int receiveTimeout = receiveTimeoutOption == null ? HttpCatalog.DEFAULT_RECIEVE_TIMEOUT
+                : receiveTimeoutOption;
 
-        vv = context.getOption(QualifiedName.of(HttpCatalog.PRINT_HEADERS), options);
-        boolean printHeaders = vv == null
-                || vv.isNull(0) ? false
-                        : vv.getBoolean(0);
+        boolean printHeaders = Boolean.TRUE.equals(HttpOptions.PRINT_HEADERS.evalBoolean(context, options));
 
         if (connectTimeout != HttpCatalog.DEFAULT_CONNECT_TIMEOUT
                 || receiveTimeout != HttpCatalog.DEFAULT_RECIEVE_TIMEOUT)

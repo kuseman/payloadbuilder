@@ -20,6 +20,7 @@ import se.kuseman.payloadbuilder.api.catalog.IDatasource;
 import se.kuseman.payloadbuilder.api.catalog.IPredicate;
 import se.kuseman.payloadbuilder.api.catalog.ISortItem;
 import se.kuseman.payloadbuilder.api.catalog.OperatorFunctionInfo;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
 import se.kuseman.payloadbuilder.api.catalog.TableFunctionInfo;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
@@ -77,7 +78,6 @@ import se.kuseman.payloadbuilder.core.planning.StatementPlanner.TableSourcePushD
 /** Class that transform a {@link ILogicalPlan} to a {@link IPhysicalPlan} */
 class QueryPlanner implements ILogicalPlanVisitor<IPhysicalPlan, StatementPlanner.Context>
 {
-    static final QualifiedName FORCE_NO_INDEX = QualifiedName.of("forceNoIndex");
 
     @Override
     public IPhysicalPlan visit(Projection plan, Context context)
@@ -457,7 +457,7 @@ class QueryPlanner implements ILogicalPlanVisitor<IPhysicalPlan, StatementPlanne
             {
                 forceNoJoinIndex = ts.getOptions()
                         .stream()
-                        .filter(o -> FORCE_NO_INDEX.equalsIgnoreCase(o.getOption()))
+                        .filter(o -> OptionInfo.FORCE_NO_INDEX.matches(o.getOption()))
                         .map(e -> e.getValueExpression()
                                 .eval(context.context))
                         .map(v -> v.getPredicateBoolean(0))

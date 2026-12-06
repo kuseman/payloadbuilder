@@ -20,10 +20,10 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import se.kuseman.payloadbuilder.api.OutputWriter;
-import se.kuseman.payloadbuilder.api.QualifiedName;
 import se.kuseman.payloadbuilder.api.catalog.Option;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
 import se.kuseman.payloadbuilder.api.execution.UTF8String;
+import se.kuseman.payloadbuilder.api.execution.VectorWriterOptions;
 
 /** Json output writer */
 public class JsonOutputWriter implements OutputWriter
@@ -565,8 +565,7 @@ public class JsonOutputWriter implements OutputWriter
             JsonSettings settings = new JsonSettings();
             for (Option option : options)
             {
-                if (QualifiedName.of("prettyprint")
-                        .equalsIgnoreCase(option.getOption()))
+                if (VectorWriterOptions.JSON_PRETTY_PRINT.matches(option.getOption()))
                 {
                     boolean prettyPrint = option.getValueExpression()
                             .eval(context)

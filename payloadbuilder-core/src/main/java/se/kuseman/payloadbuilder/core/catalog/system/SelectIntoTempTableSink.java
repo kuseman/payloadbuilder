@@ -15,7 +15,10 @@ import se.kuseman.payloadbuilder.api.catalog.IDatasink;
 import se.kuseman.payloadbuilder.api.catalog.Index;
 import se.kuseman.payloadbuilder.api.catalog.Index.ColumnsType;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
+import se.kuseman.payloadbuilder.api.catalog.OptionScope;
 import se.kuseman.payloadbuilder.api.catalog.ResolvedType;
+import se.kuseman.payloadbuilder.api.catalog.ValueDomain;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
 import se.kuseman.payloadbuilder.api.execution.TupleIterator;
 import se.kuseman.payloadbuilder.api.execution.TupleVector;
@@ -29,9 +32,19 @@ import se.kuseman.payloadbuilder.core.execution.TemporaryTable;
 /** Sink for inserting into temporary tables. */
 class SelectIntoTempTableSink implements IDatasink
 {
-    private static final QualifiedName INDICES = QualifiedName.of("indices");
-    private static final QualifiedName CACHEPREFIX = QualifiedName.of("cacheprefix");
-    private static final QualifiedName CACHETTL = QualifiedName.of("cachettl");
+    static final OptionInfo INDICES = OptionInfo
+            .of("indices", ValueDomain.of(ResolvedType.array(ResolvedType.array(Column.Type.String)), "A constant array of arrays with column names, for example `[['col1'], ['col2', 'col3']]`."),
+                    "Indices to create on the temporary table, one array of columns per index.")
+            .withScopes(OptionScope.SELECT_INTO);
+    static final OptionInfo CACHEPREFIX = OptionInfo
+            .of("cachePrefix", ValueDomain.of(ResolvedType.STRING, "An expression that is prepended to the table name to form the cache key."),
+                    "Prefix of the cache key when the temporary table is cached. Requires *cacheTtl*.")
+            .withScopes(OptionScope.SELECT_INTO);
+    static final OptionInfo CACHETTL = OptionInfo
+            .of("cacheTtl", ValueDomain.of(ResolvedType.STRING, "An ISO-8601 duration, see `java.time.Duration#parse`, for example `'PT10M'`."),
+                    "Caches the temporary table for this long. A cached table is reused by later queries instead of being built again.")
+            .withScopes(OptionScope.SELECT_INTO);
+    static final List<OptionInfo> OPTIONS = List.of(INDICES, CACHEPREFIX, CACHETTL);
     private final QualifiedName table;
     private final List<Index> indices;
     private final IExpression cachePrefixExpression;
@@ -156,7 +169,7 @@ class SelectIntoTempTableSink implements IDatasink
             QualifiedName qname = option.getOption();
             IExpression expression = option.getValueExpression();
 
-            if (qname.equalsIgnoreCase(INDICES))
+            if (INDICES.matches(qname))
             {
                 if (!expression.isConstant())
                 {
@@ -196,12 +209,11 @@ class SelectIntoTempTableSink implements IDatasink
                     indices.add(new Index(table, columns, ColumnsType.ALL));
                 }
             }
-            else if (qname.equalsIgnoreCase(CACHEPREFIX))
+            else if (CACHEPREFIX.matches(qname))
             {
                 cachePrefixExpression = option.getValueExpression();
             }
-            else if (option.getOption()
-                    .equalsIgnoreCase(CACHETTL))
+            else if (CACHETTL.matches(qname))
             {
                 cacheTtlExpression = option.getValueExpression();
             }

@@ -21,6 +21,7 @@ import se.kuseman.payloadbuilder.api.catalog.IDatasource;
 import se.kuseman.payloadbuilder.api.catalog.IPredicate;
 import se.kuseman.payloadbuilder.api.catalog.Index;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
 import se.kuseman.payloadbuilder.api.catalog.TableSchema;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
@@ -67,6 +68,12 @@ public class MongoCatalog extends Catalog
     MongoClient getClient(IQuerySession session, String catalogAlias)
     {
         return clientHolder.getClient(session, catalogAlias);
+    }
+
+    @Override
+    public List<OptionInfo> getTableOptions(IExecutionContext context, String catalogAlias, QualifiedName table, List<Option> options)
+    {
+        return List.of(OptionInfo.BATCH_SIZE);
     }
 
     @Override

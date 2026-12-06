@@ -23,6 +23,7 @@ import se.kuseman.payloadbuilder.api.catalog.IPredicate;
 import se.kuseman.payloadbuilder.api.catalog.Index;
 import se.kuseman.payloadbuilder.api.catalog.Index.ColumnsType;
 import se.kuseman.payloadbuilder.api.catalog.Option;
+import se.kuseman.payloadbuilder.api.catalog.OptionInfo;
 import se.kuseman.payloadbuilder.api.catalog.Schema;
 import se.kuseman.payloadbuilder.api.catalog.TableSchema;
 import se.kuseman.payloadbuilder.api.execution.IExecutionContext;
@@ -140,14 +141,8 @@ public class HttpCatalog extends Catalog
 {
     public static final String NAME = "HttpCatalog";
     static final String HEADER = "header";
-    static final QualifiedName METHOD = QualifiedName.of("method");
     static final String QUERY_PATTERN = "querypattern";
     static final String BODY_PATTERN = "bodypattern";
-    static final QualifiedName FAIL_ON_NON_200 = QualifiedName.of("failonnon200");
-    static final QualifiedName CONNECT_TIMEOUT = QualifiedName.of("connecttimeout");
-    static final QualifiedName RECEIVE_TIMEOUT = QualifiedName.of("receivetimeout");
-    static final QualifiedName PRINT_HEADERS = QualifiedName.of("printheaders");
-    static final QualifiedName TRUST_CERTIFICATE = QualifiedName.of("trustcertificate");
     /** Catalog property to enable trust certificate for all requests on a catalog alias */
     public static final String TRUST_CERTIFICATE_KEY = "trustCertificate";
     static final int DEFAULT_RECIEVE_TIMEOUT = 15000;
@@ -174,6 +169,12 @@ public class HttpCatalog extends Catalog
     public void close()
     {
         httpClientProvider.close();
+    }
+
+    @Override
+    public List<OptionInfo> getTableOptions(IExecutionContext context, String catalogAlias, QualifiedName table, List<Option> options)
+    {
+        return HttpOptions.withForwardedOptions(context, HttpOptions.TABLE_SOURCE, responseTransformers, options);
     }
 
     @Override
