@@ -281,6 +281,8 @@ public class QueryParser
 
         private boolean insideProjection;
         private boolean insideSubQuery;
+        /** True when the current select statement has a GROUP BY, false when it doesn't, null outside a select statement (ie. when parsing an expression) */
+        private Boolean selectHasGroupBy;
         private boolean assignmentSelect = false;
         private List<Warning> warnings;
         private int tableSourceCounter;
@@ -495,6 +497,20 @@ public class QueryParser
 
         @Override
         public Object visitSelectStatement(SelectStatementContext ctx)
+        {
+            Boolean prevSelectHasGroupBy = selectHasGroupBy;
+            selectHasGroupBy = !ctx.groupBy.isEmpty();
+            try
+            {
+                return selectStatement(ctx);
+            }
+            finally
+            {
+                selectHasGroupBy = prevSelectHasGroupBy;
+            }
+        }
+
+        private Object selectStatement(SelectStatementContext ctx)
         {
             /*
              * @formatter:off
@@ -888,6 +904,12 @@ public class QueryParser
                             || ctx.DISTINCT() != null))
             {
                 throw new ParseException("COUNT asterisk doesn't support ALL/DISTINCT", ctx);
+            }
+            // Without a GROUP BY count is a scalar function (one value per row) where an asterisk has no meaning
+            if (ctx.ASTERISK() != null
+                    && Boolean.FALSE.equals(selectHasGroupBy))
+            {
+                throw new ParseException("COUNT(*) requires a GROUP BY, without one COUNT is evaluated per row. Use GROUP BY 1 to count all rows.", ctx);
             }
 
             AggregateMode mode = null;
