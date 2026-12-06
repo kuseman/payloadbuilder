@@ -84,7 +84,7 @@ class TableFunctionScanTest extends APhysicalPlanTest
     }
 
     @Test
-    void test_validation_asterisk_with_empty_runtime_schema()
+    void test_asterisk_with_empty_runtime_schema_is_valid()
     {
         Schema schema = Schema.of(ast("col", table));
         IPhysicalPlan plan = new TableFunctionScan(0, schema, table, "", "System", new TableFunctionInfo("dummy")
@@ -96,17 +96,12 @@ class TableFunctionScanTest extends APhysicalPlanTest
                 return TupleIterator.singleton(TupleVector.CONSTANT);
             }
         }, emptyList(), emptyList());
-        try
-        {
-            plan.execute(context)
-                    .next();
-            fail("Should fail");
-        }
-        catch (QueryException e)
-        {
-            assertTrue(e.getMessage()
-                    .contains("returned an empty schema"), e.getMessage());
-        }
+        // A row without columns is valid for an asterisk schema, ie. openjson('{}')
+        TupleVector vector = plan.execute(context)
+                .next();
+        assertEquals(1, vector.getRowCount());
+        assertEquals(0, vector.getSchema()
+                .getSize());
     }
 
     @Test

@@ -69,11 +69,7 @@ public final class ProjectionUtils
             }
         }
 
-        if (result.isEmpty())
-        {
-            throw new IllegalArgumentException("No expressions could be expanded from " + schema);
-        }
-
+        // NOTE! The result can be empty, an asterisk on a vector without columns (ie. openjson('{}')) expands to nothing
         return result;
     }
 
