@@ -103,6 +103,21 @@ class QueryParserTest
     }
 
     @Test
+    void test_count_asterisk_requires_group_by()
+    {
+        assertQueryFail(ParseException.class, "COUNT(*) requires a GROUP BY", "select count(*) from tbl");
+        assertQueryFail(ParseException.class, "COUNT(*) requires a GROUP BY", "select col from tbl where count(*) > 1");
+        // The sub query has its own scope
+        assertQueryFail(ParseException.class, "COUNT(*) requires a GROUP BY", "select col, (select count(*) from tbl2 for object_array) x from tbl group by col");
+
+        assertQuery("select count(*) from tbl group by 1");
+        assertQuery("select col, count(*) from tbl group by col having count(*) > 1 order by count(*)");
+        assertQuery("select col, (select count(*) from tbl2 group by 1 for object_array) x from tbl");
+        // Scalar count of something else is fine
+        assertQuery("select count(1) from tbl");
+    }
+
+    @Test
     void test_case()
     {
         assertExpression("case when a = 1 then 0 else 1 end");
