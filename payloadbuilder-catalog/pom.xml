@@ -29,7 +29,7 @@
         <httpclient5.version>5.6.4</httpclient5.version>
         <mustache.version>0.9.10</mustache.version>
         <hikaricp.version>4.0.3</hikaricp.version>
-        <kafka-clients.version>3.9.2</kafka-clients.version>
+        <kafka-clients.version>4.2.2</kafka-clients.version>
         <avro.version>1.11.4</avro.version>
         <mongodb-driver.version>5.9.1</mongodb-driver.version>
         <testcontainers-version>2.0.2</testcontainers-version>
